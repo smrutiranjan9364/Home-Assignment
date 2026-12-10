@@ -33,6 +33,7 @@ class Profile(models.Model):
     zones = models.ManyToManyField(Zone)
     failed_logins = models.PositiveIntegerField(default=0)
     locked = models.BooleanField(default=False)
+    locked_at = models.DateTimeField(null=True, blank=True)
     must_reset_password = models.BooleanField(default=False)
 
 

@@ -1,4 +1,5 @@
 from rest_framework.permissions import BasePermission
+from rest_framework.throttling import BaseThrottle
 
 from .models import AuditLog
 
@@ -45,6 +46,11 @@ def scoped_movements(user, qs):
     )
 
 
+def client_ip(request):
+    """Real client address. X-Forwarded-For is only read through the configured number of trusted proxies."""
+    return BaseThrottle().get_ident(request) or None
+
+
 def audit(request, action, target="", before=None, after=None):
     AuditLog.objects.create(
         actor=request.user if request.user.is_authenticated else None,
@@ -52,7 +58,7 @@ def audit(request, action, target="", before=None, after=None):
         target=str(target),
         before=before,
         after=after,
-        ip=request.META.get("REMOTE_ADDR"),
+        ip=client_ip(request),
     )
 
 

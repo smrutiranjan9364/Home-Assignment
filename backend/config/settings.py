@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -7,7 +8,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     raise ImproperlyConfigured("Set DJANGO_SECRET_KEY (see .env.example).")
-DEBUG = os.getenv("DJANGO_DEBUG", "true").lower() == "true"
+# Safe by default: debug must be switched on explicitly (scripts/init_env.py does this for local dev).
+DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,backend,testserver").split(",")
 INSTALLED_APPS = [
     "daphne",
@@ -78,13 +80,39 @@ CHANNEL_LAYERS = (
         }
     }
 )
+TESTING = "test" in sys.argv
+# Number of reverse proxies in front of Daphne (Nginx = 1). 0 means trust only the socket address.
+# Used for the client IP in the audit log and in API throttling; never trust X-Forwarded-For blindly.
+TRUSTED_PROXIES = int(os.getenv("TRUSTED_PROXIES", "0"))
+TOKEN_TTL_HOURS = float(os.getenv("TOKEN_TTL_HOURS", "12"))
+LOCKOUT_SECONDS = int(os.getenv("LOCKOUT_SECONDS", "900"))
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["tracking.authentication.ExpiringTokenAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["tracking.permissions.ActionPermission"],
     "DEFAULT_PAGINATION_CLASS": "tracking.pagination.FlexPagination",
     "PAGE_SIZE": 10,
     "EXCEPTION_HANDLER": "tracking.permissions.exception_handler",
+    "NUM_PROXIES": TRUSTED_PROXIES,
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "100000/min" if TESTING else os.getenv("THROTTLE_ANON", "60/min"),
+        "user": "100000/min" if TESTING else os.getenv("THROTTLE_USER", "600/min"),
+        "login": "100000/min" if TESTING else os.getenv("THROTTLE_LOGIN", "10/min"),
+    },
 }
+# The JSON API only: the HTML browsable API is a development aid.
+if DEBUG:
+    REST_FRAMEWORK["DEFAULT_RENDERER_CLASSES"] = [
+        "rest_framework.renderers.JSONRenderer",
+        "rest_framework.renderers.BrowsableAPIRenderer",
+    ]
+else:
+    REST_FRAMEWORK["DEFAULT_RENDERER_CLASSES"] = ["rest_framework.renderers.JSONRenderer"]
+# Throttle counters live in process memory (one Daphne process). Use a shared cache to scale out.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 # Behind Nginx/a platform proxy that terminates HTTPS.
 CSRF_TRUSTED_ORIGINS = [o for o in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if o]
 # Render exposes the public hostname automatically.

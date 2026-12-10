@@ -2,6 +2,7 @@ import csv
 import io
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -17,6 +18,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .models import (
@@ -57,6 +59,9 @@ def password_check(value, user=None):
 class LoginView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    # Per-client-IP limit on sign-in attempts (settings: THROTTLE_LOGIN).
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
 
     def post(self, request):
         username, password = (
@@ -68,6 +73,11 @@ class LoginView(APIView):
         with transaction.atomic():
             user = User.objects.filter(username=username).first()
             p = Profile.objects.select_for_update().filter(user=user).first() if user else None
+            if p and p.locked and p.locked_at:
+                # Lockouts expire, so a stranger cannot lock someone out permanently.
+                if (timezone.now() - p.locked_at).total_seconds() >= settings.LOCKOUT_SECONDS:
+                    p.locked, p.failed_logins, p.locked_at = False, 0, None
+                    p.save(update_fields=["locked", "failed_logins", "locked_at"])
             valid = user.check_password(password) if user else False
             if not user:
                 User().set_password(password)  # Hash unknown passwords too.
@@ -75,6 +85,7 @@ class LoginView(APIView):
                 if p and not p.locked and user.is_active:
                     p.failed_logins += 1
                     p.locked = p.failed_logins >= 5
+                    p.locked_at = timezone.now() if p.locked else None
                     p.save()
                     if p.locked:
                         Token.objects.filter(user=user).delete()
@@ -117,6 +128,8 @@ class MeView(APIView):
         if not request.user.check_password(request.data.get("current_password", "")):
             raise ValidationError("Current password is incorrect.")
         password_check(password, request.user)
+        if request.user.check_password(password):
+            raise ValidationError("Choose a password different from the current one.")
         with transaction.atomic():
             request.user.set_password(password)
             request.user.save()
@@ -353,6 +366,8 @@ class AssetViewSet(AuditedViewSet):
         obj = self.get_object()
         if not obj.unseen:
             raise ValidationError("Asset does not have an unseen alert.")
+        if obj.alert_acknowledged_at:
+            raise ValidationError("Alert is already acknowledged.")
         with transaction.atomic():
             before = AssetSerializer(obj).data
             obj.alert_acknowledged_at = timezone.now()
@@ -648,7 +663,7 @@ class UserViewSet(viewsets.ModelViewSet):
             before = UserSerializer(obj).data
             p = obj.profile
             if command == "unlock":
-                p.locked, p.failed_logins = False, 0
+                p.locked, p.failed_logins, p.locked_at = False, 0, None
             else:
                 p.must_reset_password = True
             p.save()

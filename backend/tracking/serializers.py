@@ -1,3 +1,5 @@
+import re
+
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
@@ -27,6 +29,9 @@ class ReaderSerializer(serializers.ModelSerializer):
         return value
 
 
+TAG_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$")
+
+
 class AssetSerializer(serializers.ModelSerializer):
     zone_name = serializers.CharField(source="current_zone.name", read_only=True, default=None)
     unseen = serializers.BooleanField(read_only=True)
@@ -47,6 +52,13 @@ class AssetSerializer(serializers.ModelSerializer):
             "alert_acknowledged_at",
         ]
         read_only_fields = ["last_seen", "active", "alert_acknowledged_at"]
+
+    def validate_tag_id(self, value):
+        if not TAG_PATTERN.match(value):
+            raise serializers.ValidationError(
+                "Use letters, numbers, dots, colons, dashes or underscores (no spaces), up to 80 characters."
+            )
+        return value
 
     def validate_current_zone(self, value):
         ids = zone_ids(self.context["request"].user)

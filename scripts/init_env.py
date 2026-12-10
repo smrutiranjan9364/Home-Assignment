@@ -15,6 +15,8 @@ else:
         "replace-with-a-strong-demo-password",
     ]:
         text = text.replace(placeholder, secrets.token_urlsafe(32))
+    # Local development only: turn debug on explicitly (the app defaults to off).
+    text = text.replace("DJANGO_DEBUG=false", "DJANGO_DEBUG=true")
     path.write_text(text)
     path.chmod(0o600)
     print("Created .env with random local secrets. Demo accounts use DEMO_PASSWORD from that file.")
