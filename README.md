@@ -2,7 +2,7 @@
 
 A local-development RFID asset tracker built with Django, Django REST Framework, Django Channels, React, PostgreSQL, Redis, Celery, and MQTT.
 
-This implementation follows the attached assignment’s product requirements. **Hosting, HTTPS, reverse proxies, production server setup, cloud accounts, publishing, submission emails, and a live URL are intentionally out of scope**, as requested. Compose runs development processes bound to localhost.
+This implementation follows the attached assignment’s product requirements. A production-style stack (Nginx in front of Daphne) is provided in `compose.prod.yaml`; see [Production deployment](#production-deployment). Cloud accounts, the live URL, and submission are done by the owner.
 
 ## Start locally
 
@@ -155,7 +155,34 @@ CSV imports are atomic and limited to 1,000 rows / 2 MB. Required headers: `name
 
 Celery Beat queues yesterday’s report at 00:05 UTC. The worker creates a CSV artifact under `backend/reports/` and records its availability. Downloads regenerate the requested date from currently authorized rows instead of serving the all-zone file, so role changes cannot expose another zone’s historical data. Reports are not immutable snapshots: later asset edits/deletions affect generated downloads. CSV cells beginning with spreadsheet formula characters are escaped.
 
-No production settings or cloud resources are included. The app uses Django’s Channels-aware development server and Vite with proxying to avoid browser cross-origin configuration during normal development. Inter is bundled locally through Fontsource, with system-font fallbacks; no external font request is needed.
+The development stack uses Django’s Channels-aware dev server and Vite proxying; production uses `compose.prod.yaml` (below).
+
+## Production deployment
+
+`compose.prod.yaml` runs the same services as production would: **Nginx → Daphne (ASGI)**, Celery worker/beat, MQTT consumer, simulator, PostgreSQL, Redis, Mosquitto. The React app is built once and served by Nginx, which proxies `/api/` and `/ws/` (WebSocket upgrade) to Daphne. It is isolated from the dev stack and from any other Docker project: its own project name (`trackpoint-prod`), network and volumes, **one** published port (`WEB_PORT`, default 8080), no published database/Redis/MQTT ports, and no source bind mounts.
+
+```sh
+python3 scripts/init_env.py           # once; then edit .env for production (see below)
+docker compose -f compose.prod.yaml up --build -d
+# open http://localhost:8080
+docker compose -f compose.prod.yaml down        # keep data
+docker compose -f compose.prod.yaml down -v     # also delete this stack's volumes
+```
+
+Set in `.env` for a public deployment: `DJANGO_DEBUG=false`, `ALLOWED_HOSTS=<your-domain>,backend`, `CSRF_TRUSTED_ORIGINS=https://<your-domain>`, `CORS_ALLOWED_ORIGINS=https://<your-domain>`, strong `DJANGO_SECRET_KEY`/`POSTGRES_PASSWORD`/`DEMO_PASSWORD`. HTTPS is terminated by the platform or a VPS front layer (Caddy/certbot, Render, Railway, Fly); Nginx forwards `X-Forwarded-Proto` and Django trusts it, so cookies and CSRF behave correctly. WebSockets verify the `Origin` against `ALLOWED_HOSTS`.
+
+Verified locally: Nginx serves the SPA, the API returns 401 without a token and 200 with one, a real browser session receives WebSocket `refresh` frames through Nginx, and all three readers report online from simulator heartbeats.
+
+## Known limitations
+
+- Not deployed by this repository: there is no live URL, and TLS certificates must come from the host platform.
+- The MQTT broker allows anonymous clients (it is only reachable inside the Compose network); a public broker would need credentials/TLS.
+- `compose.prod.yaml` seeds demo accounts that share `DEMO_PASSWORD`; change them before exposing real data.
+- Reports are generated as CSV only (no Excel) and stored on a single Docker volume; there is no object storage or retention policy.
+- Reader health and unseen alerts are computed at read time; there is no push notification (email/SMS) for alerts.
+- The simulator is the only data source; no real reader hardware or vendor protocol is integrated.
+- Single-node design: one Daphne process and one Celery worker; scaling out would need sticky routing review and Redis sizing.
+- RFID shows where a tag was seen, not who physically moved it; `assigned_to` is descriptive.
 
 ## API reference
 

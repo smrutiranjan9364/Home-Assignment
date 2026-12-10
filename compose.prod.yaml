@@ -1,0 +1,89 @@
+# Production-style stack: Nginx -> Daphne (ASGI). Isolated from the dev stack and from any other Docker project:
+#   - its own project name, network and volumes
+#   - only ONE published port (nginx, default 8080); db/redis/mqtt are internal
+#   - no bind mounts of source code
+# Run:  docker compose -f compose.prod.yaml up --build -d
+name: trackpoint-prod
+
+x-backend: &backend
+  build: ./backend
+  env_file: .env
+  restart: unless-stopped
+  environment:
+    DJANGO_DEBUG: "false"
+    POSTGRES_HOST: db
+    REDIS_URL: redis://redis:6379/0
+    MQTT_HOST: mqtt
+  volumes: ["reports:/app/reports"]
+  depends_on:
+    init:
+      condition: service_completed_successfully
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-trackpoint}
+      POSTGRES_USER: ${POSTGRES_USER:-trackpoint}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  mqtt:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    volumes: ["./infra/mosquitto.prod.conf:/mosquitto/config/mosquitto.conf:ro"]
+  init:
+    build: ./backend
+    env_file: .env
+    environment:
+      DJANGO_DEBUG: "false"
+      POSTGRES_HOST: db
+      REDIS_URL: redis://redis:6379/0
+      MQTT_HOST: mqtt
+    command: sh -c 'python manage.py migrate --noinput && python manage.py seed_demo'
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  backend:
+    <<: *backend
+    command: daphne -b 0.0.0.0 -p 8000 config.asgi:application
+  consumer:
+    <<: *backend
+    command: python manage.py mqtt_consumer
+  worker:
+    <<: *backend
+    command: celery -A config worker --loglevel=info --concurrency=1
+  beat:
+    <<: *backend
+    command: celery -A config beat --loglevel=info --schedule=/tmp/celerybeat-schedule
+  simulator:
+    build: ./simulator
+    restart: unless-stopped
+    environment:
+      MQTT_HOST: mqtt
+    depends_on:
+      init: {condition: service_completed_successfully}
+      mqtt: {condition: service_started}
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    restart: unless-stopped
+    ports: ["${WEB_PORT:-8080}:80"]
+    depends_on: [backend]
+volumes:
+  pgdata:
+  reports:
