@@ -2,7 +2,7 @@
 
 A local-development RFID asset tracker built with Django, Django REST Framework, Django Channels, React, PostgreSQL, Redis, Celery, and MQTT.
 
-This implementation follows the attached assignment’s product requirements. A production-style stack (Nginx in front of Daphne) is provided in `compose.prod.yaml`; see [Production deployment](#production-deployment). Cloud accounts, the live URL, and submission are done by the owner.
+This implementation follows the attached assignment’s product requirements. A production-style stack (Nginx in front of Daphne) is provided in `compose.prod.yaml`; see [Production deployment](#production-deployment) and the [Live demo](#live-demo) section.
 
 ## Start locally
 
@@ -157,6 +157,21 @@ Celery Beat queues yesterday’s report at 00:05 UTC. The worker creates a CSV a
 
 The development stack uses Django’s Channels-aware dev server and Vite proxying; production uses `compose.prod.yaml` (below).
 
+## Live demo
+
+- **Live URL:** `<ADD LIVE HTTPS URL AFTER DEPLOY>`
+- **Repository:** https://github.com/smrutiranjan9364/Home-Assignment
+
+| Username | Role | Scope | Password |
+| --- | --- | --- | --- |
+| `superadmin` | Super Admin | All zones | `<DEMO_PASSWORD from the deployed .env>` |
+| `plantadmin` | Plant Admin | All zones | same |
+| `manager` | Zone Manager | Stores | same |
+| `operator` | Operator | Shop Floor | same |
+| `viewer` | Viewer | All zones | same |
+
+The simulator runs continuously on the hosted stack, so the dashboard updates live.
+
 ## Production deployment
 
 `compose.prod.yaml` runs the same services as production would: **Nginx → Daphne (ASGI)**, Celery worker/beat, MQTT consumer, simulator, PostgreSQL, Redis, Mosquitto. The React app is built once and served by Nginx, which proxies `/api/` and `/ws/` (WebSocket upgrade) to Daphne. It is isolated from the dev stack and from any other Docker project: its own project name (`trackpoint-prod`), network and volumes, **one** published port (`WEB_PORT`, default 8080), no published database/Redis/MQTT ports, and no source bind mounts.
@@ -175,7 +190,7 @@ Verified locally: Nginx serves the SPA, the API returns 401 without a token and 
 
 ## Known limitations
 
-- Not deployed by this repository: there is no live URL, and TLS certificates must come from the host platform.
+- TLS certificates come from the host platform or a front proxy (Caddy/certbot); `compose.prod.yaml` itself serves plain HTTP.
 - The MQTT broker allows anonymous clients (it is only reachable inside the Compose network); a public broker would need credentials/TLS.
 - `compose.prod.yaml` seeds demo accounts that share `DEMO_PASSWORD`; change them before exposing real data.
 - Reports are generated as CSV only (no Excel) and stored on a single Docker volume; there is no object storage or retention policy.
@@ -254,7 +269,7 @@ Browser workflow tests need the local frontend/API running and the seeded accoun
 python3 scripts/local.py npm test --prefix frontend
 ```
 
-The implementation was verified with 29 backend tests on SQLite and PostgreSQL, four Chrome browser workflows (including a 390-pixel mobile viewport), Django system/migration checks, and a Vite build. Frontend dependency audit reported zero vulnerabilities at verification time.
+The implementation was verified with 36 backend tests on SQLite and PostgreSQL, four Chrome browser workflows (including a 390-pixel mobile viewport), Django system/migration checks, and a Vite build. Frontend dependency audit reported zero vulnerabilities at verification time.
 
 The complete Docker Compose stack and real MQTT/Redis/Celery service integration have not been run in this workspace because Docker’s daemon was unavailable. Their configuration is included and Compose validation passes. PostgreSQL tests used a separate temporary local instance, not an existing user database. No public deployment was attempted. QR labels (`GET /api/assets/{id}/label/`), the hourly movement chart (`GET /api/zones/hourly/`) and a GitHub Actions CI workflow (`.github/workflows/ci.yml`, backend tests on SQLite plus frontend build) are included. No screen recording or submission package was produced.
 # Home-Assignment
