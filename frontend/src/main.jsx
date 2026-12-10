@@ -637,75 +637,115 @@ function AssetIcon({ category }) {
     </span>
   );
 }
-const ZONE_COLORS = ["#2563eb", "#16a34a", "#d97706", "#9333ea", "#dc2626"];
+const ZONE_COLORS = ["#4f7fe8", "#dfa960", "#7cb4ad", "#9b87d6", "#d9798b"];
+const hourLabel = (iso) =>
+  `${String(new Date(iso).getHours()).padStart(2, "0")}:00`;
 function HourlyChart({ revision }) {
   const { data, error } = useData("zones/hourly/", revision);
   if (error) return <ErrorBox error={error} />;
   if (!data) return null;
-  const max = Math.max(1, ...data.series.flatMap((s) => s.data));
-  const W = 720,
-    H = 180,
-    step = W / data.hours.length,
-    bar = Math.max(2, step / (data.series.length + 1));
+  const hours = data.hours,
+    totals = hours.map((_, i) =>
+      data.series.reduce((n, s) => n + s.data[i], 0),
+    ),
+    sum = totals.reduce((a, b) => a + b, 0),
+    peak = Math.max(...totals, 0),
+    top = Math.max(4, Math.ceil(peak / 4) * 4),
+    ticks = [0, 1, 2, 3, 4].map((i) => (top / 4) * i);
+  const L = 34,
+    W = 720,
+    H = 200,
+    step = (W - L) / hours.length,
+    bw = Math.min(18, step * 0.62),
+    y = (n) => 10 + H - (n / top) * H;
   return (
     <section className="panel hourly-chart">
       <div className="panel-heading">
         <div>
           <h2>Movements per hour</h2>
-          <p>Arrivals into each zone, last 24 hours</p>
+          <p>Arrivals into each zone over the last 24 hours</p>
+        </div>
+        <div className="chart-legend">
+          {data.series.map((s, si) => (
+            <span key={s.zone}>
+              <i style={{ background: ZONE_COLORS[si % ZONE_COLORS.length] }} />
+              {s.name}
+            </span>
+          ))}
         </div>
       </div>
-      <svg
-        viewBox={`0 0 ${W} ${H + 20}`}
-        role="img"
-        aria-label="Movements per hour per zone"
-        style={{ width: "100%", height: "auto" }}
-      >
-        {data.series.map((s, si) =>
-          s.data.map((n, i) => (
-            <rect
-              key={`${s.zone}-${i}`}
-              x={i * step + si * bar + 2}
-              y={H - (n / max) * H}
-              width={bar - 1}
-              height={(n / max) * H}
-              fill={ZONE_COLORS[si % ZONE_COLORS.length]}
-            >
-              <title>{`${s.name} · ${new Date(data.hours[i]).getHours()}:00 · ${n}`}</title>
-            </rect>
-          )),
-        )}
-        <line x1="0" x2={W} y1={H} y2={H} stroke="currentColor" opacity=".3" />
-        {data.hours.map(
-          (h, i) =>
-            i % 4 === 0 && (
-              <text
-                key={h}
-                x={i * step}
-                y={H + 14}
-                fontSize="10"
-                fill="currentColor"
-              >
-                {new Date(h).getHours()}:00
-              </text>
-            ),
-        )}
-      </svg>
-      <div style={{ display: "flex", gap: 16, flexWrap: "wrap", fontSize: 13 }}>
-        {data.series.map((s, si) => (
-          <span key={s.zone}>
-            <span
-              style={{
-                display: "inline-block",
-                width: 10,
-                height: 10,
-                marginRight: 6,
-                background: ZONE_COLORS[si % ZONE_COLORS.length],
-              }}
-            />
-            {s.name} (peak {Math.max(0, ...s.data)})
-          </span>
-        ))}
+      <div className="chart-scroll">
+        <div className="chart-body">
+          <svg
+            viewBox={`0 0 ${W} ${H + 34}`}
+            role="img"
+            aria-label="Stacked bar chart of movements per hour per zone"
+          >
+            {ticks.map((t) => (
+              <g key={t}>
+                <line x1={L} x2={W} y1={y(t)} y2={y(t)} className="grid" />
+                <text x={L - 8} y={y(t) + 4} textAnchor="end" className="axis">
+                  {t}
+                </text>
+              </g>
+            ))}
+            {hours.map((h, i) => {
+              let base = 0;
+              const x = L + i * step + (step - bw) / 2;
+              return (
+                <g key={h}>
+                  <rect
+                    x={L + i * step}
+                    y="0"
+                    width={step}
+                    height={H}
+                    className="hit"
+                  >
+                    <title>
+                      {`${hourLabel(h)} · ${totals[i]} movement${totals[i] === 1 ? "" : "s"}\n` +
+                        data.series
+                          .map((s) => `${s.name}: ${s.data[i]}`)
+                          .join("\n")}
+                    </title>
+                  </rect>
+                  {data.series.map((s, si) => {
+                    const n = s.data[i],
+                      rect = n ? (
+                        <rect
+                          key={s.zone}
+                          x={x}
+                          y={y(base + n)}
+                          width={bw}
+                          height={y(base) - y(base + n)}
+                          rx="2"
+                          fill={ZONE_COLORS[si % ZONE_COLORS.length]}
+                          pointerEvents="none"
+                        />
+                      ) : null;
+                    base += n;
+                    return rect;
+                  })}
+                  {i % 3 === 0 && (
+                    <text
+                      x={x + bw / 2}
+                      y={H + 28}
+                      textAnchor="middle"
+                      className="axis"
+                    >
+                      {hourLabel(h)}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+          {!sum && (
+            <div className="chart-empty">
+              No movements in the last 24 hours. Arrivals appear here as readers
+              see assets change zones.
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

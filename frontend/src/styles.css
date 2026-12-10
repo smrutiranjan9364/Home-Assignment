@@ -1771,3 +1771,74 @@ pre {
     scroll-behavior: auto !important;
   }
 }
+
+/* Movements per hour chart */
+.hourly-chart {
+  margin-top: 25px;
+}
+.hourly-chart .panel-heading {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.chart-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.chart-body {
+  position: relative;
+  margin-top: 6px;
+}
+.chart-body svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+}
+.chart-body .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.chart-body .axis {
+  font-size: 10.5px;
+  fill: var(--muted);
+  font-family: inherit;
+}
+.chart-body .hit {
+  fill: transparent;
+}
+.chart-body .hit:hover {
+  fill: #4f7fe80d;
+}
+.chart-empty {
+  position: absolute;
+  inset: 10px 0 34px 34px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 0 24px;
+  font-size: 13.5px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.chart-scroll {
+  overflow-x: auto;
+}
+@media (max-width: 640px) {
+  .chart-body {
+    min-width: 560px;
+  }
+}
