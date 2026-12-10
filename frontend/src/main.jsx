@@ -242,11 +242,11 @@ function Modal({ title, children, onClose }) {
     </dialog>
   );
 }
-const PAGE_SIZES = [10, 15, 25, 50, 100];
+const PAGE_SIZES = [10, 25, 50, 100];
 const sizeListeners = new Set();
 const readSize = () => {
   const n = Number(localStorage.getItem("trackpoint-page-size"));
-  return PAGE_SIZES.includes(n) ? n : 15;
+  return PAGE_SIZES.includes(n) ? n : 10;
 };
 /* Rows-per-page preference shared by every table and remembered between visits. */
 function usePageSize() {

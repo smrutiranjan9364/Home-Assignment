@@ -10,7 +10,7 @@ class FlexPagination(PageNumberPagination):
     returns the last page instead of a 404, and the response says which page it is.
     """
 
-    page_size = 15
+    page_size = 10
     page_size_query_param = "page_size"
     max_page_size = 100
 

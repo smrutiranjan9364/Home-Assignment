@@ -82,7 +82,7 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["tracking.permissions.ActionPermission"],
     "DEFAULT_PAGINATION_CLASS": "tracking.pagination.FlexPagination",
-    "PAGE_SIZE": 15,
+    "PAGE_SIZE": 10,
     "EXCEPTION_HANDLER": "tracking.permissions.exception_handler",
 }
 CORS_ALLOWED_ORIGINS = os.getenv(
