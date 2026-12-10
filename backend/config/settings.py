@@ -81,7 +81,7 @@ CHANNEL_LAYERS = (
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["tracking.permissions.ActionPermission"],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "DEFAULT_PAGINATION_CLASS": "tracking.pagination.FlexPagination",
     "PAGE_SIZE": 15,
     "EXCEPTION_HANDLER": "tracking.permissions.exception_handler",
 }

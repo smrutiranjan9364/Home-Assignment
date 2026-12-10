@@ -159,7 +159,7 @@ No production settings or cloud resources are included. The app uses Django’s 
 
 ## API reference
 
-All paths have a trailing slash. Send `Authorization: Token <token>` after logging in. JSON is the default request format; CSV imports use multipart form data. Lists of assets, movements, users, audit entries, and reports are paginated (15 per page). Readers, zones, and roles return arrays.
+All paths have a trailing slash. Send `Authorization: Token <token>` after logging in. JSON is the default request format; CSV imports use multipart form data. Lists of assets, movements, users, audit entries, and reports are paginated (default 15 per page; `page_size` up to 100). Responses include `count`, `page`, `page_size`, `total_pages`, `next`, `previous` and `results`; a page past the end returns the last page. `GET /api/assets/` also accepts `ordering` (`name`, `tag`, `category`, `zone`, `assigned_to`, `last_seen`, with an optional `-` prefix). Readers, zones, and roles return arrays.
 
 | Method | Path | Permission / purpose |
 | --- | --- | --- |

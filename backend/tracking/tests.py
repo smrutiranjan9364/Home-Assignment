@@ -442,3 +442,26 @@ class BonusEndpointTests(FixtureMixin, TestCase):
         response = self.client.get(f"/api/assets/{asset.pk}/label/")
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.content.startswith(b"%PDF"))
+
+
+class PaginationTests(FixtureMixin, TestCase):
+    def setUp(self):
+        self.seed()
+        self.client = self.client_for("superadmin")
+
+    def test_page_size_and_metadata(self):
+        data = self.client.get("/api/assets/?page_size=10&page=2").json()
+        self.assertEqual(len(data["results"]), 10)
+        self.assertEqual((data["page"], data["page_size"]), (2, 10))
+        self.assertEqual(data["total_pages"], 5)
+
+    def test_page_size_is_capped_and_out_of_range_falls_back(self):
+        data = self.client.get("/api/assets/?page_size=1000").json()
+        self.assertEqual(data["page_size"], 100)
+        last = self.client.get("/api/assets/?page_size=10&page=99").json()
+        self.assertEqual(last["page"], last["total_pages"])
+
+    def test_sorting_is_whitelisted(self):
+        names = [a["name"] for a in self.client.get("/api/assets/?ordering=-name").json()["results"]]
+        self.assertEqual(names, sorted(names, reverse=True))
+        self.assertEqual(self.client.get("/api/assets/?ordering=password").status_code, 200)

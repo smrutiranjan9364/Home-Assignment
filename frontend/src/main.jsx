@@ -5,6 +5,7 @@ import React, {
   createContext,
   useContext,
   useRef,
+  useSyncExternalStore,
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -49,6 +50,11 @@ import {
   Monitor,
   PanelLeftClose,
   PanelLeftOpen,
+  ChevronsLeft,
+  ChevronsRight,
+  ArrowUp,
+  ArrowDown,
+  ChevronsUpDown,
 } from "lucide-react";
 import { api, items, timeAgo, token, saveToken } from "./api";
 import "@fontsource-variable/inter";
@@ -236,33 +242,153 @@ function Modal({ title, children, onClose }) {
     </dialog>
   );
 }
+const PAGE_SIZES = [10, 15, 25, 50, 100];
+const sizeListeners = new Set();
+const readSize = () => {
+  const n = Number(localStorage.getItem("trackpoint-page-size"));
+  return PAGE_SIZES.includes(n) ? n : 15;
+};
+/* Rows-per-page preference shared by every table and remembered between visits. */
+function usePageSize() {
+  const size = useSyncExternalStore((cb) => {
+    sizeListeners.add(cb);
+    return () => sizeListeners.delete(cb);
+  }, readSize);
+  const setSize = (n) => {
+    localStorage.setItem("trackpoint-page-size", String(n));
+    sizeListeners.forEach((cb) => cb());
+  };
+  return [size, setSize];
+}
+function pageWindow(page, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = new Set([1, total, page - 1, page, page + 1]);
+  if (page <= 3) [2, 3, 4].forEach((n) => pages.add(n));
+  if (page >= total - 2)
+    [total - 1, total - 2, total - 3].forEach((n) => pages.add(n));
+  const sorted = [...pages]
+    .filter((n) => n >= 1 && n <= total)
+    .sort((x, y) => x - y);
+  return sorted.flatMap((n, i) =>
+    i && n - sorted[i - 1] > 1 ? ["…", n] : [n],
+  );
+}
 function Pagination({ data, page, setPage }) {
+  const [size, setSize] = usePageSize();
   if (!data?.count) return null;
+  const current = data.page ?? page,
+    pageSize = data.page_size ?? size,
+    total = data.total_pages ?? Math.ceil(data.count / pageSize),
+    from = (current - 1) * pageSize + 1,
+    to = Math.min(current * pageSize, data.count);
+  const go = (n) => setPage(Math.min(Math.max(1, n), total));
   return (
-    <div className="pagination">
-      <span>
-        {(page - 1) * 15 + 1}–{Math.min(page * 15, data.count)} of {data.count}
-      </span>
-      <div>
-        <button
-          className="icon-button"
-          disabled={!data.previous}
-          onClick={() => setPage(page - 1)}
-          aria-label="Previous page"
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <span>Page {page}</span>
-        <button
-          className="icon-button"
-          disabled={!data.next}
-          onClick={() => setPage(page + 1)}
-          aria-label="Next page"
-        >
-          <ChevronRight size={18} />
-        </button>
+    <nav className="pagination" aria-label="Pagination">
+      <div className="pagination-info">
+        <span>
+          Showing <strong>{from}</strong>–<strong>{to}</strong> of{" "}
+          <strong>{data.count}</strong>
+        </span>
+        <label className="page-size">
+          Rows
+          <select
+            aria-label="Rows per page"
+            value={size}
+            onChange={(e) => {
+              setSize(Number(e.target.value));
+              setPage(1);
+            }}
+          >
+            {PAGE_SIZES.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-    </div>
+      {total > 1 && (
+        <div className="pagination-pages">
+          <button
+            className="page-btn"
+            disabled={current === 1}
+            onClick={() => go(1)}
+            aria-label="First page"
+          >
+            <ChevronsLeft size={16} />
+          </button>
+          <button
+            className="page-btn"
+            disabled={current === 1}
+            onClick={() => go(current - 1)}
+            aria-label="Previous page"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          {pageWindow(current, total).map((n, i) =>
+            n === "…" ? (
+              <span className="page-gap" key={`gap-${i}`}>
+                …
+              </span>
+            ) : (
+              <button
+                key={n}
+                className={`page-btn num ${n === current ? "active" : ""}`}
+                onClick={() => go(n)}
+                aria-label={`Page ${n}`}
+                aria-current={n === current ? "page" : undefined}
+              >
+                {n}
+              </button>
+            ),
+          )}
+          <button
+            className="page-btn"
+            disabled={current === total}
+            onClick={() => go(current + 1)}
+            aria-label="Next page"
+          >
+            <ChevronRight size={16} />
+          </button>
+          <button
+            className="page-btn"
+            disabled={current === total}
+            onClick={() => go(total)}
+            aria-label="Last page"
+          >
+            <ChevronsRight size={16} />
+          </button>
+        </div>
+      )}
+    </nav>
+  );
+}
+function SortTh({ label, field, sort, setSort, setPage }) {
+  const active = sort.field === field,
+    dir = active ? sort.dir : null;
+  return (
+    <th
+      aria-sort={
+        dir === "asc" ? "ascending" : dir === "desc" ? "descending" : "none"
+      }
+    >
+      <button
+        className={`sort-btn ${active ? "active" : ""}`}
+        onClick={() => {
+          setSort({ field, dir: active && dir === "asc" ? "desc" : "asc" });
+          setPage(1);
+        }}
+      >
+        {label}
+        {dir === "asc" ? (
+          <ArrowUp size={13} />
+        ) : dir === "desc" ? (
+          <ArrowDown size={13} />
+        ) : (
+          <ChevronsUpDown size={13} />
+        )}
+      </button>
+    </th>
   );
 }
 function Guard({ permission, children }) {
@@ -1306,11 +1432,22 @@ function Assets() {
     [category, setCategory] = useState(""),
     [active, setActive] = useState("true"),
     [page, setPage] = useState(1),
+    [sort, setSort] = useState({ field: "name", dir: "asc" }),
+    [size] = usePageSize(),
     [modal, setModal] = useState(
       params.has("new") && can(me, "asset.create") ? "create" : null,
     );
-  const query = new URLSearchParams({ search, zone, category, active, page });
+  const query = new URLSearchParams({
+    search,
+    zone,
+    category,
+    active,
+    page,
+    page_size: size,
+    ordering: `${sort.dir === "desc" ? "-" : ""}${sort.field}`,
+  });
   const { data, error, loading } = useData(`assets/?${query}`, revision);
+  const sortProps = { sort, setSort, setPage };
   const filter = (setter) => (e) => {
     setter(e.target.value);
     setPage(1);
@@ -1390,11 +1527,15 @@ function Assets() {
           <table>
             <thead>
               <tr>
-                <th>Asset / tag ID</th>
-                <th>Category</th>
-                <th>Location</th>
-                <th>Assigned to</th>
-                <th>Last seen</th>
+                <SortTh label="Asset / tag ID" field="name" {...sortProps} />
+                <SortTh label="Category" field="category" {...sortProps} />
+                <SortTh label="Location" field="zone" {...sortProps} />
+                <SortTh
+                  label="Assigned to"
+                  field="assigned_to"
+                  {...sortProps}
+                />
+                <SortTh label="Last seen" field="last_seen" {...sortProps} />
                 <th>Status</th>
                 <th />
               </tr>
@@ -1455,8 +1596,9 @@ function AssetDetail() {
   const { me, revision, refresh, toast } = useApp();
   const asset = useData(`assets/${id}/?active=all`, revision),
     [page, setPage] = useState(1),
+    [size] = usePageSize(),
     history = useData(
-      `assets/${id}/movements/?page=${page}&active=all`,
+      `assets/${id}/movements/?page=${page}&page_size=${size}&active=all`,
       revision,
     );
   const [edit, setEdit] = useState(false),
@@ -1786,8 +1928,12 @@ function Alerts() {
   const { me, revision, refresh, toast } = useApp();
   const [page, setPage] = useState(1),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(null);
-  const result = useData(`assets/?unseen=true&page=${page}`, revision);
+    [busy, setBusy] = useState(null),
+    [size] = usePageSize();
+  const result = useData(
+    `assets/?unseen=true&page=${page}&page_size=${size}`,
+    revision,
+  );
   async function acknowledge(id) {
     setBusy(id);
     try {
@@ -1855,7 +2001,8 @@ function Reports() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [page, setPage] = useState(1);
-  const result = useData(`reports/?page=${page}`, revision);
+  const [size] = usePageSize();
+  const result = useData(`reports/?page=${page}&page_size=${size}`, revision);
   async function download(date) {
     setBusy(true);
     setError("");
@@ -1948,7 +2095,8 @@ function Reports() {
 function Team() {
   const { me, revision, refresh, toast } = useApp();
   const [page, setPage] = useState(1),
-    result = useData(`users/?page=${page}`, revision),
+    [size] = usePageSize(),
+    result = useData(`users/?page=${page}&page_size=${size}`, revision),
     roles = useData("roles/", revision),
     [modal, setModal] = useState(null),
     [error, setError] = useState(""),
@@ -2333,9 +2481,10 @@ function Audit() {
   const { revision } = useApp();
   const [page, setPage] = useState(1),
     [action, setAction] = useState(""),
-    [actor, setActor] = useState("");
+    [actor, setActor] = useState(""),
+    [size] = usePageSize();
   const result = useData(
-    `audit/?${new URLSearchParams({ page, action, actor })}`,
+    `audit/?${new URLSearchParams({ page, page_size: size, action, actor })}`,
     revision,
   );
   return (

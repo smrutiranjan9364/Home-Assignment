@@ -229,6 +229,18 @@ class AssetViewSet(AuditedViewSet):
                 if key == "zone" and not params[key].isdigit():
                     raise ValidationError("Invalid zone")
                 qs = qs.filter(**{field: params[key]})
+        ordering = params.get("ordering", "")
+        sort_fields = {
+            "name": "name",
+            "category": "category",
+            "zone": "current_zone__name",
+            "assigned_to": "assigned_to",
+            "last_seen": "last_seen",
+            "tag": "tag_id",
+        }
+        if ordering.lstrip("-") in sort_fields:
+            field = sort_fields[ordering.lstrip("-")]
+            qs = qs.order_by(f"-{field}" if ordering.startswith("-") else field, "id")
         if params.get("active", "true") != "all":
             qs = qs.filter(active=params.get("active", "true") == "true")
         if params.get("unseen") == "true":
