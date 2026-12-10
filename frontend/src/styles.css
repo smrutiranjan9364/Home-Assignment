@@ -2223,3 +2223,73 @@ nav a.active .nav-icon {
   }
 }
 .login-form .required-note { display: none; }
+
+/* ---- Collapsible sidebar (desktop) ---- */
+.collapse-toggle {
+  display: none;
+}
+.sidebar,
+.main-shell {
+  transition:
+    width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 1025px) {
+  .collapse-toggle {
+    display: grid;
+    margin-right: 4px;
+  }
+  .topbar {
+    justify-content: flex-start;
+  }
+  .topbar-right {
+    margin-left: auto;
+  }
+  .app-shell.collapsed .sidebar {
+    width: 84px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .app-shell.collapsed .main-shell {
+    margin-left: 84px;
+    width: calc(100% - 84px);
+  }
+  .app-shell.collapsed .side-text {
+    display: none;
+  }
+  .app-shell.collapsed .brand {
+    justify-content: center;
+    padding: 0;
+  }
+  .app-shell.collapsed .workspace {
+    justify-content: center;
+    padding: 8px;
+  }
+  .app-shell.collapsed .nav-label {
+    height: 1px;
+    padding: 0;
+    margin: 14px 10px;
+    background: #ffffff14;
+  }
+  .app-shell.collapsed nav a {
+    justify-content: center;
+    padding: 7px 0;
+  }
+  .app-shell.collapsed nav a.active::before {
+    left: -12px;
+  }
+  .app-shell.collapsed .scope-note {
+    justify-content: center;
+    padding: 10px 0;
+  }
+  .app-shell.collapsed .profile {
+    justify-content: center;
+    padding: 8px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .main-shell {
+    transition: none;
+  }
+}

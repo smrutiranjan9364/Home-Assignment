@@ -47,6 +47,8 @@ import {
   Boxes,
   Wrench,
   Monitor,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { api, items, timeAgo, token, saveToken } from "./api";
 import "@fontsource-variable/inter";
@@ -383,7 +385,7 @@ function Brand() {
       <span className="brand-icon">
         <Radio size={24} />
       </span>
-      <span>
+      <span className="side-text">
         trackpoint<span className="brand-dot">.</span>
       </span>
     </div>
@@ -411,12 +413,20 @@ function App() {
     [revision, setRevision] = useState(0),
     [live, setLive] = useState(false),
     [mobile, setMobile] = useState(false),
+    [collapsed, setCollapsed] = useState(
+      () => localStorage.getItem("trackpoint-sidebar") === "collapsed",
+    ),
     [toast, setToast] = useState("");
   const reloadMe = useCallback(async () => {
     const user = await api("me/");
     setMe(user);
   }, []);
   const refresh = useCallback(() => setRevision((n) => n + 1), []);
+  const toggleSidebar = () =>
+    setCollapsed((c) => {
+      localStorage.setItem("trackpoint-sidebar", c ? "expanded" : "collapsed");
+      return !c;
+    });
   useEffect(() => setMobile(false), [route.pathname]);
   useEffect(() => {
     if (token())
@@ -499,18 +509,22 @@ function App() {
     );
   return (
     <Context.Provider value={value}>
-      <div className="app-shell">
+      <div className={`app-shell ${collapsed ? "collapsed" : ""}`}>
         <aside className={`sidebar ${mobile ? "open" : ""}`}>
           <Brand />
           <div className="workspace">
             <span className="workspace-logo">F</span>
-            <div>
+            <div className="side-text">
               <strong>Factory workspace</strong>
               <small>Local development</small>
             </div>
-            <Badge>DEV</Badge>
+            <span className="side-text badge-wrap">
+              <Badge>DEV</Badge>
+            </span>
           </div>
-          <div className="nav-label">Workspace</div>
+          <div className="nav-label">
+            <span className="side-text">Workspace</span>
+          </div>
           <nav>
             {(() => {
               const visible = navigation.filter((n) => can(me, n[3])),
@@ -523,18 +537,19 @@ function App() {
                   <React.Fragment key={path}>
                     {n === firstAdmin && (
                       <div className="nav-label admin-label">
-                        Administration
+                        <span className="side-text">Administration</span>
                       </div>
                     )}
                     <NavLink
                       to={path}
                       end={path === "/"}
                       onClick={() => setMobile(false)}
+                      title={collapsed ? label : undefined}
                     >
                       <span className="nav-icon">
                         <Icon size={18} />
                       </span>
-                      <span>{label}</span>
+                      <span className="side-text">{label}</span>
                     </NavLink>
                   </React.Fragment>
                 );
@@ -544,7 +559,7 @@ function App() {
           <div className="sidebar-bottom">
             <div className="scope-note">
               <ShieldCheck size={18} />
-              <div>
+              <div className="side-text">
                 <strong>
                   {me.scope === "all"
                     ? "All-zone access"
@@ -561,11 +576,11 @@ function App() {
               <span className="avatar">
                 {me.name.slice(0, 2).toUpperCase()}
               </span>
-              <span>
+              <span className="side-text">
                 <strong>{me.name}</strong>
                 <small>{me.role}</small>
               </span>
-              <LogOut size={17} />
+              <LogOut size={17} className="side-text" />
             </button>
           </div>
         </aside>
@@ -584,6 +599,19 @@ function App() {
               aria-label="Open navigation"
             >
               <Menu size={22} />
+            </button>
+            <button
+              className="icon-button collapse-toggle"
+              onClick={toggleSidebar}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!collapsed}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              {collapsed ? (
+                <PanelLeftOpen size={20} />
+              ) : (
+                <PanelLeftClose size={20} />
+              )}
             </button>
             <div className="breadcrumb">
               <span className="crumb-root">
