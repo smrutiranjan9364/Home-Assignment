@@ -21,6 +21,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from .authentication import clear_session_cookie, set_session_cookie
+from .config import MAX_UNSEEN, MIN_UNSEEN, set_unseen_seconds, unseen_seconds
 from .models import (
     Asset,
     AuditLog,
@@ -100,7 +102,9 @@ class LoginView(APIView):
             token = Token.objects.create(user=user)
             request.user = user
             audit(request, "login", user.pk)
-            return Response({"token": token.key, "must_reset_password": p.must_reset_password})
+            response = Response({"token": token.key, "must_reset_password": p.must_reset_password})
+            set_session_cookie(response, request, token.key)
+            return response
 
 
 class MeView(APIView):
@@ -139,7 +143,34 @@ class MeView(APIView):
             Token.objects.filter(user=request.user).delete()
             token = Token.objects.create(user=request.user)
             audit(request, "user.password_changed", request.user.pk)
-        return Response({"token": token.key})
+        response = Response({"token": token.key})
+        set_session_cookie(response, request, token.key)
+        return response
+
+
+class SettingsView(APIView):
+    """Dashboard-editable runtime settings (currently the unseen-alert threshold)."""
+
+    permission_codes = {"get": "dashboard.view", "put": "infrastructure.manage"}
+
+    def payload(self):
+        return {"unseen_seconds": unseen_seconds(), "default_unseen_seconds": settings.UNSEEN_SECONDS}
+
+    def get(self, request):
+        return Response(self.payload())
+
+    def put(self, request):
+        value = request.data.get("unseen_seconds")
+        if type(value) is not int or not MIN_UNSEEN <= value <= MAX_UNSEEN:
+            raise ValidationError(
+                {"unseen_seconds": f"Use a whole number of seconds between {MIN_UNSEEN} and {MAX_UNSEEN}."}
+            )
+        with transaction.atomic():
+            before = self.payload()
+            set_unseen_seconds(value)
+            audit(request, "settings.update", "unseen_seconds", before=before, after=self.payload())
+            notify(list(Zone.objects.values_list("id", flat=True)))
+        return Response(self.payload())
 
 
 class LogoutView(APIView):
@@ -149,7 +180,9 @@ class LogoutView(APIView):
     def post(self, request):
         audit(request, "logout", request.user.pk)
         Token.objects.filter(user=request.user).delete()
-        return Response(status=204)
+        response = Response(status=204)
+        clear_session_cookie(response)
+        return response
 
 
 class AuditedViewSet(viewsets.ModelViewSet):
@@ -257,9 +290,7 @@ class AssetViewSet(AuditedViewSet):
         if params.get("active", "true") != "all":
             qs = qs.filter(active=params.get("active", "true") == "true")
         if params.get("unseen") == "true":
-            from django.conf import settings
-
-            cutoff = timezone.now() - timedelta(seconds=settings.UNSEEN_SECONDS)
+            cutoff = timezone.now() - timedelta(seconds=unseen_seconds())
             qs = qs.filter(
                 Q(last_seen__lt=cutoff) | Q(last_seen__isnull=True, created_at__lt=cutoff),
                 active=True,

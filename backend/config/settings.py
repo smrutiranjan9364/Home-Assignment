@@ -142,9 +142,12 @@ MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 REPORT_ROOT = BASE_DIR / "reports"
 CELERY_BROKER_URL = REDIS_URL
+# Daily report time (UTC). Defaults to 00:05; override with REPORT_HOUR / REPORT_MINUTE.
 CELERY_BEAT_SCHEDULE = {
     "daily-movement-report": {
         "task": "tracking.tasks.daily_report",
-        "schedule": __import__("celery.schedules", fromlist=["crontab"]).crontab(hour=0, minute=5),
+        "schedule": __import__("celery.schedules", fromlist=["crontab"]).crontab(
+            hour=int(os.getenv("REPORT_HOUR", "0")), minute=int(os.getenv("REPORT_MINUTE", "5"))
+        ),
     }
 }

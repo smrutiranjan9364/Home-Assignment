@@ -9,6 +9,7 @@ from tracking.views import (
     ReaderViewSet,
     ReportViewSet,
     RoleViewSet,
+    SettingsView,
     UserViewSet,
     ZoneViewSet,
 )
@@ -28,5 +29,6 @@ urlpatterns = [
     path("api/login/", LoginView.as_view()),
     path("api/logout/", LogoutView.as_view()),
     path("api/me/", MeView.as_view()),
+    path("api/settings/", SettingsView.as_view()),
     path("api/", include(router.urls)),
 ]

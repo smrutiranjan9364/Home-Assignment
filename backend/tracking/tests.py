@@ -624,3 +624,116 @@ class HardeningSocketTests(FixtureMixin, TransactionTestCase):
             await socket.disconnect()
 
         async_to_sync(scenario)()
+
+
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+class SessionCookieTests(FixtureMixin, TestCase):
+    """The browser app authenticates with an HttpOnly cookie instead of a script-readable token."""
+
+    def setUp(self):
+        self.seed()
+
+    def sign_in(self, username="superadmin"):
+        c = APIClient()
+        res = c.post("/api/login/", {"username": username, "password": PASSWORD}, format="json")
+        self.assertEqual(res.status_code, 200)
+        return c, res
+
+    def test_login_sets_httponly_strict_cookie(self):
+        _, res = self.sign_in()
+        cookie = res.cookies["trackpoint_session"]
+        self.assertTrue(cookie["httponly"])
+        self.assertEqual(cookie["samesite"], "Strict")
+        self.assertEqual(cookie.value, res.json()["token"])
+
+    def test_cookie_authenticates_reads_without_header(self):
+        c, _ = self.sign_in()  # the client keeps the cookie like a browser
+        self.assertEqual(c.get("/api/me/").status_code, 200)
+
+    def test_cookie_writes_need_the_custom_header(self):
+        c, _ = self.sign_in()
+        body = {"name": "n", "tag_id": "CK-1", "category": "c", "current_zone": self.stores.pk}
+        self.assertEqual(c.post("/api/assets/", body, format="json").status_code, 403)
+        ok = c.post("/api/assets/", body, format="json", HTTP_X_REQUESTED_WITH="TrackPoint")
+        self.assertEqual(ok.status_code, 201)
+
+    def test_header_token_clients_do_not_need_the_custom_header(self):
+        token = Token.objects.create(user=User.objects.get(username="superadmin"))
+        c = APIClient()
+        c.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+        body = {"name": "n", "tag_id": "CK-2", "category": "c", "current_zone": self.stores.pk}
+        self.assertEqual(c.post("/api/assets/", body, format="json").status_code, 201)
+
+    def test_logout_clears_cookie_and_revokes_token(self):
+        c, res = self.sign_in()
+        out = c.post("/api/logout/", HTTP_X_REQUESTED_WITH="TrackPoint")
+        self.assertEqual(out.status_code, 204)
+        self.assertEqual(out.cookies["trackpoint_session"].value, "")
+        self.assertFalse(Token.objects.filter(key=res.json()["token"]).exists())
+
+    def test_expired_cookie_session_is_rejected(self):
+        c, res = self.sign_in()
+        Token.objects.filter(key=res.json()["token"]).update(
+            created=timezone.now() - timedelta(hours=13)
+        )
+        self.assertEqual(c.get("/api/me/").status_code, 401)
+
+    def test_websocket_authenticates_from_cookie(self):
+        key = Token.objects.create(user=User.objects.get(username="manager")).key
+
+        async def scenario():
+            socket = WebsocketCommunicator(
+                DashboardConsumer.as_asgi(),
+                "/ws/dashboard/",
+                headers=[(b"cookie", f"trackpoint_session={key}".encode())],
+            )
+            connected, _ = await socket.connect()
+            self.assertTrue(connected)
+            self.assertEqual((await socket.receive_json_from())["type"], "ready")
+            await socket.disconnect()
+
+        async_to_sync(scenario)()
+
+
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+class RuntimeSettingsTests(FixtureMixin, TestCase):
+    def setUp(self):
+        self.seed()
+
+    def test_threshold_defaults_to_environment_value(self):
+        res = self.client_for("viewer").get("/api/settings/")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["unseen_seconds"], res.json()["default_unseen_seconds"])
+
+    def test_admin_changes_threshold_and_alerts_follow(self):
+        asset = Asset.objects.get(tag_id="TAG-0001")
+        Asset.objects.filter(pk=asset.pk).update(last_seen=timezone.now() - timedelta(minutes=2))
+        admin = self.client_for("plantadmin")
+        self.assertFalse(admin.get(f"/api/assets/{asset.pk}/").json()["unseen"])
+        res = admin.put("/api/settings/", {"unseen_seconds": 60}, format="json")
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(admin.get(f"/api/assets/{asset.pk}/").json()["unseen"])
+        listed = admin.get("/api/assets/?unseen=true&page_size=100").json()["results"]
+        self.assertIn(asset.pk, [a["id"] for a in listed])
+        entry = AuditLog.objects.filter(action="settings.update").first()
+        self.assertEqual(entry.after["unseen_seconds"], 60)
+
+    def test_only_infrastructure_managers_can_change_it(self):
+        for who in ["manager", "operator", "viewer"]:
+            res = self.client_for(who).put("/api/settings/", {"unseen_seconds": 60}, format="json")
+            self.assertEqual(res.status_code, 403, who)
+
+    def test_threshold_is_validated(self):
+        admin = self.client_for("superadmin")
+        for bad in [0, 29, -5, 10**9, "60", 60.5, True, None]:
+            res = admin.put("/api/settings/", {"unseen_seconds": bad}, format="json")
+            self.assertEqual(res.status_code, 400, repr(bad))
+
+
+class ReportScheduleTests(TestCase):
+    def test_daily_report_is_scheduled_for_0005_utc_by_default(self):
+        from django.conf import settings
+
+        schedule = settings.CELERY_BEAT_SCHEDULE["daily-movement-report"]["schedule"]
+        self.assertEqual(schedule.hour, {0})
+        self.assertEqual(schedule.minute, {5})

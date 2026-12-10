@@ -4,7 +4,7 @@ from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from rest_framework.authtoken.models import Token
 
-from .authentication import token_expired
+from .authentication import cookie_from_headers, token_expired
 from .permissions import codes, zone_ids
 
 
@@ -32,6 +32,11 @@ class DashboardConsumer(AsyncJsonWebsocketConsumer):
         self.key = None
         self.groups_joined = []
         await self.accept()
+        # Browser app: the HttpOnly session cookie is sent with the handshake (the Origin check has
+        # already run). API clients without a cookie send {"token": ...} as their first message.
+        key = cookie_from_headers(self.scope.get("headers"))
+        if key:
+            await self.authenticate(key)
 
     async def receive(self, text_data=None, bytes_data=None):
         # Reject oversized, binary and malformed frames with a clean close instead of an error.
@@ -53,6 +58,9 @@ class DashboardConsumer(AsyncJsonWebsocketConsumer):
         if not isinstance(key, str) or len(key) != 40:
             await self.close(code=4401)
             return
+        await self.authenticate(key)
+
+    async def authenticate(self, key):
         groups = await authorize(key)
         if groups is None:
             await self.close(code=4403)

@@ -1,7 +1,8 @@
-from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
+
+from .config import unseen_seconds
 
 
 class Zone(models.Model):
@@ -72,7 +73,7 @@ class Asset(models.Model):
         return (
             self.active
             and (timezone.now() - (self.last_seen or self.created_at)).total_seconds()
-            > settings.UNSEEN_SECONDS
+            > unseen_seconds()
         )
 
 
@@ -110,6 +111,13 @@ class AuditLog(models.Model):
 
     class Meta:
         ordering = ["-timestamp", "-id"]
+
+
+class AppSetting(models.Model):
+    """Runtime settings editable from the dashboard (for example the unseen-alert threshold)."""
+
+    key = models.CharField(max_length=60, unique=True)
+    value = models.CharField(max_length=200)
 
 
 class Report(models.Model):
