@@ -14,7 +14,7 @@ services:
       - key: DJANGO_DEBUG
         value: "false"
       - key: TRUSTED_PROXIES
-        value: "2"           # Render's proxy + the in-container Nginx; real client IP for audit and throttling
+        value: "3"           # Render edge + Render internal LB + in-container Nginx; real client IP for audit and throttling (verified from the live audit log)
       - key: UNSEEN_SECONDS
         value: "600"
       - key: POSTGRES_DB
