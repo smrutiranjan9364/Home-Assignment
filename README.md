@@ -159,12 +159,12 @@ The development stack uses Django’s Channels-aware dev server and Vite proxyin
 
 ## Live demo
 
-- **Live URL:** `<ADD LIVE HTTPS URL AFTER DEPLOY>`
+- **Live URL:** https://trackpoint-df2v.onrender.com/
 - **Repository:** https://github.com/smrutiranjan9364/Home-Assignment
 
 | Username | Role | Scope | Password |
 | --- | --- | --- | --- |
-| `superadmin` | Super Admin | All zones | `<DEMO_PASSWORD from the deployed .env>` |
+| `superadmin` | Super Admin | All zones | *(sent in the submission email)* |
 | `plantadmin` | Plant Admin | All zones | same |
 | `manager` | Zone Manager | Stores | same |
 | `operator` | Operator | Shop Floor | same |
