@@ -15,6 +15,7 @@ import {
   Link,
   useNavigate,
   useParams,
+  useLocation,
 } from "react-router-dom";
 import {
   Radio,
@@ -114,6 +115,7 @@ function Modal({ title, children, onClose }) {
   useEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
+    dialog.querySelector("input:not([type=hidden]), select, textarea")?.focus();
     return () => dialog.close();
   }, []);
   return (
@@ -290,6 +292,11 @@ const navigation = [
   ["/audit", "Audit log", ScrollText, "audit.view"],
 ];
 function App() {
+  const route = useLocation();
+  const section =
+    navigation.find(([path]) =>
+      path === "/" ? route.pathname === "/" : route.pathname.startsWith(path),
+    )?.[1] || "Workspace";
   const [me, setMe] = useState(null),
     [loading, setLoading] = useState(true),
     [revision, setRevision] = useState(0),
@@ -301,6 +308,7 @@ function App() {
     setMe(user);
   }, []);
   const refresh = useCallback(() => setRevision((n) => n + 1), []);
+  useEffect(() => setMobile(false), [route.pathname]);
   useEffect(() => {
     if (token())
       reloadMe()
@@ -459,7 +467,10 @@ function App() {
               <Menu size={22} />
             </button>
             <div className="breadcrumb">
-              Workspace <span>/</span> <strong>Asset intelligence</strong>
+              <span className="crumb-root">
+                TrackPoint <span>/</span>{" "}
+              </span>
+              <strong>{section}</strong>
             </div>
             <div className="topbar-right">
               <span className={`connection ${live ? "connected" : ""}`}>
@@ -1207,7 +1218,7 @@ function Assets() {
             <tbody>
               {items(data).map((a) => (
                 <tr key={a.id}>
-                  <td>
+                  <td className="cell-title">
                     <Link className="asset-cell" to={`/assets/${a.id}`}>
                       <AssetIcon category={a.category} />
                       <span>
@@ -1216,23 +1227,23 @@ function Assets() {
                       </span>
                     </Link>
                   </td>
-                  <td>{a.category}</td>
-                  <td>
+                  <td data-label="Category">{a.category}</td>
+                  <td data-label="Location">
                     <span className="location-cell">
                       <MapPin size={14} />
                       {a.zone_name || "Unassigned"}
                     </span>
                   </td>
-                  <td>{a.assigned_to || "—"}</td>
-                  <td>{timeAgo(a.last_seen)}</td>
-                  <td>
+                  <td data-label="Assigned to">{a.assigned_to || "—"}</td>
+                  <td data-label="Last seen">{timeAgo(a.last_seen)}</td>
+                  <td data-label="Status">
                     <Badge
                       tone={!a.active ? "gray" : a.unseen ? "amber" : "green"}
                     >
                       {!a.active ? "Inactive" : a.unseen ? "Unseen" : "Tracked"}
                     </Badge>
                   </td>
-                  <td>
+                  <td className="cell-action">
                     <Link to={`/assets/${a.id}`} aria-label={`View ${a.name}`}>
                       <ArrowUpRight size={17} />
                     </Link>
@@ -1810,19 +1821,19 @@ function Team() {
             <tbody>
               {items(result.data).map((u) => (
                 <tr key={u.id}>
-                  <td>
+                  <td className="cell-title">
                     <strong>{u.first_name || u.username}</strong>
                     <small>{u.username}</small>
                   </td>
-                  <td>{u.role_name}</td>
-                  <td>
+                  <td data-label="Role">{u.role_name}</td>
+                  <td data-label="Zones">
                     {u.zones
                       .map(
                         (id) => me.zones.find((z) => z.id === id)?.name || id,
                       )
                       .join(", ")}
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <Badge
                       tone={u.locked ? "amber" : u.is_active ? "green" : "gray"}
                     >
@@ -1836,7 +1847,7 @@ function Team() {
                       <small>Password reset required</small>
                     )}
                   </td>
-                  <td>
+                  <td className="cell-action">
                     {u.id !== me.id && (
                       <div className="row-actions">
                         <button
@@ -2151,14 +2162,14 @@ function Audit() {
             <tbody>
               {items(result.data).map((a) => (
                 <tr key={a.id}>
-                  <td>{dateTime(a.timestamp)}</td>
-                  <td>{a.actor_name || "Anonymous"}</td>
-                  <td>
+                  <td className="cell-title">{dateTime(a.timestamp)}</td>
+                  <td data-label="Actor">{a.actor_name || "Anonymous"}</td>
+                  <td data-label="Action">
                     <code>{a.action}</code>
                   </td>
-                  <td>{a.target}</td>
-                  <td>{a.ip || "—"}</td>
-                  <td>
+                  <td data-label="Target">{a.target}</td>
+                  <td data-label="IP address">{a.ip || "—"}</td>
+                  <td data-label="Changes">
                     <details>
                       <summary>Inspect</summary>
                       <pre>

@@ -1631,8 +1631,11 @@ pre {
     justify-content: flex-start;
     gap: 12px;
   }
-  .breadcrumb {
+  .crumb-root {
     display: none;
+  }
+  .breadcrumb strong {
+    font-size: 15px;
   }
   .topbar-right {
     margin-left: auto;
@@ -1893,5 +1896,117 @@ pre {
 @media (max-width: 640px) {
   .chart-body {
     min-width: 560px;
+  }
+}
+
+/* ---- Tablet: sidebar becomes a slide-in drawer ---- */
+@media (max-width: 1024px) and (min-width: 701px) {
+  .sidebar {
+    transform: translateX(-100%);
+    width: 260px;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 30;
+  }
+  .sidebar.open {
+    transform: none;
+    box-shadow: 20px 0 60px #0b152633;
+  }
+  .overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #10203a66;
+    border: 0;
+    z-index: 25;
+  }
+  .main-shell {
+    margin-left: 0;
+    width: 100%;
+  }
+  .mobile-menu {
+    display: flex;
+  }
+  .topbar {
+    gap: 12px;
+    justify-content: flex-start;
+  }
+  .topbar-right {
+    margin-left: auto;
+  }
+  .heading-actions {
+    max-width: none;
+  }
+}
+
+/* ---- Phone: tables become stacked cards ---- */
+@media (max-width: 700px) {
+  .table-scroll {
+    overflow: visible;
+  }
+  .table-scroll table,
+  .table-scroll tbody,
+  .table-scroll tr,
+  .table-scroll td {
+    display: block;
+    width: 100%;
+  }
+  .table-scroll thead {
+    display: none;
+  }
+  table {
+    white-space: normal;
+  }
+  .table-scroll tr {
+    position: relative;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .table-scroll tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .table-scroll td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 0;
+    border: 0;
+    text-align: right;
+  }
+  .table-scroll td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    font-size: 11px;
+    font-weight: 550;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: #7b8ba3;
+    text-align: left;
+  }
+  .table-scroll td.cell-title {
+    display: block;
+    text-align: left;
+    padding: 0 40px 8px 0;
+    font-weight: 600;
+  }
+  .table-scroll td.cell-action {
+    justify-content: flex-start;
+    padding-top: 10px;
+  }
+  .table-scroll td.cell-action:has(> a:only-child) {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: auto;
+    padding: 0;
+  }
+  .table-scroll td details pre {
+    max-width: 100%;
+    white-space: pre-wrap;
+    word-break: break-word;
+    text-align: left;
+  }
+  .row-actions {
+    flex-wrap: wrap;
   }
 }
