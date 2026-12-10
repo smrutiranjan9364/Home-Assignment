@@ -53,3 +53,16 @@ See README.md for local commands, design decisions, API reference, and limitatio
 1. "Do properly, don't go live and server related for now, only make development" (with the assignment PDF attached) - full first build.
 2. "As per this docs except server and DB, what is pending? Check" - gap analysis against the brief.
 3. "What is possible for now, do that" - bonus chart, QR label, CI, build log, git history.
+
+## QA pass and fixes
+
+A full QA pass (366 checks: auth, RBAC, assets, CSV, MQTT/simulator, scan pipeline, reader health, alerts, reports/jobs, audit, WebSocket, UI by role, responsive widths 320-1920, security, deployment) found 15 issues, all fixed and re-tested:
+
+- WebSocket idle drop (1011) caused by `redis` 8 with `channels-redis` 4.3: pinned `redis<6`.
+- Permanent account lockout by anonymous attackers: timed lockout plus login throttling.
+- Audit log recorded the proxy IP: `TRUSTED_PROXIES` plus right-most `X-Forwarded-For` handling.
+- Scans lost while the consumer is down: persistent MQTT session.
+- Smaller fixes: tokens expire, same-password reset refused, double acknowledge refused, tag character set, malformed WebSocket frames, JSON-only API in production, DEBUG off by default, security headers, 320 px overflow on pagination, dev labels hidden in production builds, keep-alive workflow for the free Render tier.
+- 12 regression tests added (48 backend tests pass).
+- Main AI prompt: "Act as a Senior QA Engineer ... test the existing project against the assignment" followed by "fix all bugs".
+

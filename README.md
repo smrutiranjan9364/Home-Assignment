@@ -147,7 +147,7 @@ The dashboard obtains its menu and actions from `/api/me/`. WebSockets authentic
 
 Super Admin is a protected recovery role; custom roles and other seeded roles can be edited. Users without `role.manage` cannot manage accounts with that privilege or assign privileged roles. Administrators cannot deactivate or change their own account through the team editor. Five failed logins lock an account until an authorized administrator unlocks it. Role/account changes invalidate that user’s token; forced password reset blocks business APIs until the password is changed. Login rotates the token, allowing one current token per user. Tokens are kept in browser session storage for this local demo.
 
-Audit entries capture actor, action, target, time, direct client IP, and before/after values for management changes. Passwords and tokens are never copied into audit records. Automated scan history is retained in `ScanEvent` and `Movement`; it does not create a separate administrative audit entry for every read.
+Audit entries capture actor, action, target, time, client IP, and before/after values for management changes. Passwords and tokens are never copied into audit records. Automated scan history is retained in `ScanEvent` and `Movement`; it does not create a separate administrative audit entry for every read.
 
 ### Imports, reports, and local configuration
 
@@ -202,6 +202,20 @@ Notes: the free web service sleeps after ~15 minutes without traffic, which also
 
 Verified locally by building `Dockerfile.render` and running it against throwaway Postgres and Redis containers: login, WebSocket refresh frames through Nginx, readers online and scans stored.
 
+## Security hardening
+
+| Area | Behaviour |
+| --- | --- |
+| Account lockout | 5 failed logins lock an account for `LOCKOUT_SECONDS` (default 900), after which it unlocks itself; an administrator can also unlock it. Bad attempts while locked do not extend the lock, so a stranger cannot keep someone locked out. |
+| Throttling | Login: `THROTTLE_LOGIN` (default 10/min per client IP). Other requests: `THROTTLE_ANON` 60/min, `THROTTLE_USER` 600/min. Over the limit returns 429. |
+| Client IP | `TRUSTED_PROXIES` is the number of reverse proxies in front of the app (Nginx = 1, Render + in-container Nginx = 2). Only that many right-most `X-Forwarded-For` hops are trusted, so a client cannot spoof its address in the audit log or evade throttling. `0` (default) uses the socket address. |
+| Sessions | Tokens expire after `TOKEN_TTL_HOURS` (default 12); WebSockets apply the same rule. A forced password reset must use a different password. |
+| Browser headers | Nginx sends CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, and HSTS (when the request arrived over HTTPS). |
+| API surface | JSON only when `DJANGO_DEBUG` is off (the HTML browsable API is development only). `DJANGO_DEBUG` defaults to off; `scripts/init_env.py` switches it on in your local `.env`. |
+| Data rules | `tag_id` accepts letters, numbers and `. : _ -` only (no spaces), up to 80 characters. |
+| MQTT consumer | Uses a persistent session (`clean_session=False`, fixed client id) so scans published while it restarts are delivered afterwards. |
+| WebSocket | Malformed or oversized frames close the socket with 4400; `redis` is pinned below 6 because `channels-redis` 4.3 dropped idle sockets with `redis` 8. |
+
 ## Known limitations
 
 - TLS certificates come from the host platform or a front proxy (Caddy/certbot); `compose.prod.yaml` itself serves plain HTTP.
@@ -210,7 +224,9 @@ Verified locally by building `Dockerfile.render` and running it against throwawa
 - Reports are generated as CSV only (no Excel) and stored on a single Docker volume; there is no object storage or retention policy.
 - Reader health and unseen alerts are computed at read time; there is no push notification (email/SMS) for alerts.
 - The simulator is the only data source; no real reader hardware or vendor protocol is integrated.
-- Single-node design: one Daphne process and one Celery worker; scaling out would need sticky routing review and Redis sizing.
+- Single-node design: one Daphne process and one Celery worker; scaling out would need sticky routing review and Redis sizing. API throttle counters live in process memory (use a shared cache to scale out).
+- Session tokens expire after `TOKEN_TTL_HOURS` (default 12) and live in `sessionStorage`; there is no refresh-token flow.
+- The free Render web service sleeps after ~15 minutes idle (pausing the simulator); `.github/workflows/keepalive.yml` pings it every 10 minutes, which needs GitHub Actions enabled on the repository.
 - RFID shows where a tag was seen, not who physically moved it; `assigned_to` is descriptive.
 
 ## API reference
@@ -283,7 +299,7 @@ Browser workflow tests need the local frontend/API running and the seeded accoun
 python3 scripts/local.py npm test --prefix frontend
 ```
 
-The implementation was verified with 36 backend tests on SQLite and PostgreSQL, four Chrome browser workflows (including a 390-pixel mobile viewport), Django system/migration checks, and a Vite build. Frontend dependency audit reported zero vulnerabilities at verification time.
+The implementation was verified with 48 backend tests on SQLite and PostgreSQL, four Chrome browser workflows (including a 390-pixel mobile viewport), Django system/migration checks, and a Vite build. Frontend dependency audit reported zero vulnerabilities at verification time.
 
 The complete Docker Compose stack and real MQTT/Redis/Celery service integration have not been run in this workspace because Docker’s daemon was unavailable. Their configuration is included and Compose validation passes. PostgreSQL tests used a separate temporary local instance, not an existing user database. No public deployment was attempted. QR labels (`GET /api/assets/{id}/label/`), the hourly movement chart (`GET /api/zones/hourly/`) and a GitHub Actions CI workflow (`.github/workflows/ci.yml`, backend tests on SQLite plus frontend build) are included. No screen recording or submission package was produced.
 # Home-Assignment
