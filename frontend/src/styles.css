@@ -1010,31 +1010,77 @@ tbody tr:hover {
   z-index: 100;
   font-size: 13px;
 }
+/* Side drawer (was a centered modal) */
 dialog {
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 26px;
-  max-width: 610px;
-  width: calc(100% - 32px);
-  max-height: 90vh;
-  overflow: auto;
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(480px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 16px 0 0 16px;
+  padding: 0 26px 26px;
+  overflow-y: auto;
+  background: white;
   color: var(--dark);
-  box-shadow: 0 20px 80px #12223c30;
+  box-shadow: -20px 0 60px #12223c26;
+}
+dialog[open] {
+  animation: drawer-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+dialog[open]::backdrop {
+  animation: drawer-fade 0.26s ease;
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes drawer-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open],
+  dialog[open]::backdrop {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  dialog {
+    width: 100vw;
+    border-radius: 0;
+    padding: 0 18px 22px;
+  }
 }
 dialog::backdrop {
-  background: #10203a80;
-  backdrop-filter: blur(4px);
+  background: #10203a66;
+  backdrop-filter: blur(2px);
 }
 dialog p {
   font-size: 13px;
   margin: 14px 0;
 }
 .modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 16px;
+  padding: 22px 0 16px;
+  background: white;
   border-bottom: 1px solid var(--line);
+}
+dialog .form-grid {
+  grid-template-columns: 1fr;
 }
 .form-grid {
   display: grid;
@@ -1048,6 +1094,13 @@ dialog p {
   margin-top: 23px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
+}
+dialog .form-actions {
+  position: sticky;
+  bottom: -26px;
+  margin-bottom: -26px;
+  padding-bottom: 22px;
+  background: white;
 }
 .checkbox {
   flex-direction: row;
