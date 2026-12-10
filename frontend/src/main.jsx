@@ -60,7 +60,7 @@ import {
   Unlock,
   UserCheck,
 } from "lucide-react";
-import { api, items, timeAgo, token, saveToken } from "./api";
+import { api, items, timeAgo } from "./api";
 import "@fontsource-variable/inter";
 import "./styles.css";
 
@@ -420,7 +420,6 @@ function Login({ onLogin }) {
         method: "POST",
         body: { username, password },
       });
-      saveToken(result.token);
       await onLogin();
     } catch (e) {
       setError(e.message);
@@ -559,15 +558,10 @@ function App() {
     });
   useEffect(() => setMobile(false), [route.pathname]);
   useEffect(() => {
-    if (token())
-      reloadMe()
-        .catch(() => saveToken(null))
-        .finally(() => setLoading(false));
-    else setLoading(false);
-    const handler = () => {
-      saveToken(null);
-      setMe(null);
-    };
+    reloadMe()
+      .catch(() => setMe(null))
+      .finally(() => setLoading(false));
+    const handler = () => setMe(null);
     window.addEventListener("session-expired", handler);
     return () => window.removeEventListener("session-expired", handler);
   }, [reloadMe]);
@@ -586,7 +580,6 @@ function App() {
       ws = new WebSocket(
         `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/dashboard/`,
       );
-      ws.onopen = () => ws.send(JSON.stringify({ token: token() }));
       ws.onmessage = (e) => {
         const msg = JSON.parse(e.data);
         if (msg.type === "ready") setLive(true);
@@ -618,7 +611,6 @@ function App() {
     try {
       await api("logout/", { method: "POST" });
     } finally {
-      saveToken(null);
       setMe(null);
     }
   }
@@ -876,8 +868,7 @@ function PasswordReset() {
     const body = Object.fromEntries(new FormData(e.currentTarget));
     setBusy(true);
     try {
-      const result = await api("me/", { method: "POST", body });
-      saveToken(result.token);
+      await api("me/", { method: "POST", body });
       await reloadMe();
     } catch (e) {
       setError(e.message);
@@ -1650,9 +1641,7 @@ function AssetDetail() {
           className="button"
           onClick={async () => {
             try {
-              const r = await fetch(`/api/assets/${id}/label/?active=all`, {
-                headers: { Authorization: `Token ${token()}` },
-              });
+              const r = await fetch(`/api/assets/${id}/label/?active=all`);
               if (!r.ok) throw new Error("Could not create label");
               const url = URL.createObjectURL(await r.blob());
               window.open(url, "_blank");
@@ -1767,6 +1756,64 @@ function AssetDetail() {
     </>
   );
 }
+function UnseenSetting() {
+  const { me, revision, toast } = useApp();
+  const result = useData("settings/", revision);
+  const [minutes, setMinutes] = useState(""),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const current = result.data?.unseen_seconds;
+  useEffect(() => {
+    if (current) setMinutes(String(Math.round((current / 60) * 100) / 100));
+  }, [current]);
+  const canEdit = can(me, "infrastructure.manage");
+  async function save(e) {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      await api("settings/", {
+        method: "PUT",
+        body: { unseen_seconds: Math.round(Number(minutes) * 60) },
+      });
+      toast("Unseen threshold saved");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!current) return null;
+  return (
+    <section className="panel" aria-label="Unseen threshold">
+      <h2>Unseen alert threshold</h2>
+      <p>
+        An asset becomes "unseen" after this many minutes without a scan
+        (default {Math.round(result.data.default_unseen_seconds / 60)}).
+      </p>
+      <ErrorBox error={error} />
+      <form onSubmit={save} className="inline-form" noValidate>
+        <label>
+          Minutes
+          <input
+            type="number"
+            min="0.5"
+            step="0.5"
+            value={minutes}
+            disabled={!canEdit}
+            onChange={(e) => setMinutes(e.target.value)}
+          />
+        </label>
+        {canEdit && (
+          <button className="button primary" disabled={busy}>
+            Save threshold
+          </button>
+        )}
+      </form>
+    </section>
+  );
+}
+
 function Readers() {
   const { me, revision, refresh, toast, reloadMe } = useApp();
   const readers = useData("readers/", revision),
@@ -1817,6 +1864,7 @@ function Readers() {
         )}
       </PageHeading>
       <ErrorBox error={readers.error || zones.error} />
+      <UnseenSetting />
       <div className="zone-grid">
         {items(readers.data).map((r) => (
           <section className="panel reader-card" key={r.id}>
@@ -2013,9 +2061,7 @@ function Reports() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`/api/reports/download/?day=${date}`, {
-        headers: { Authorization: `Token ${token()}` },
-      });
+      const response = await fetch(`/api/reports/download/?day=${date}`);
       if (!response.ok)
         throw new Error(
           "Report download failed. Check your permissions and date.",

@@ -74,3 +74,42 @@ test('all management screens load and custom role can be created', async ({ page
   await page.getByRole('button', { name: 'Save role' }).click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
 });
+
+test('session is an HttpOnly cookie: no token in storage, survives reload, logout ends it', async ({ page, context }) => {
+  await login(page, 'superadmin');
+  const stored = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
+  expect(stored.toLowerCase()).not.toContain('token');
+  expect(await page.evaluate(() => document.cookie)).not.toContain('trackpoint_session');
+  const cookie = (await context.cookies()).find(c => c.name === 'trackpoint_session');
+  expect(cookie.httpOnly).toBe(true);
+  expect(cookie.sameSite).toBe('Strict');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Operations overview' })).toBeVisible();
+  await expect(page.getByText('Live', { exact: false }).first()).toBeVisible();
+  await page.getByTitle('Sign out').click();
+  await expect(page.getByRole('button', { name: 'Sign in to workspace' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Sign in to workspace' })).toBeVisible();
+});
+test('admin changes the unseen threshold from the Readers page; viewer cannot', async ({ page }) => {
+  await login(page, 'superadmin');
+  await page.goto('/readers');
+  const box = page.getByLabel('Minutes');
+  await box.fill('7');
+  await page.getByRole('button', { name: 'Save threshold' }).click();
+  await expect(page.getByText('Unseen threshold saved')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Minutes')).toHaveValue('7');
+  await page.getByLabel('Minutes').fill('0.1');
+  await page.getByRole('button', { name: 'Save threshold' }).click();
+  await expect(page.getByText(/between|at least|30/i).first()).toBeVisible();
+  await page.getByLabel('Minutes').fill('10');
+  await page.getByRole('button', { name: 'Save threshold' }).click();
+  await expect(page.getByText('Unseen threshold saved')).toBeVisible();
+});
+test('viewer sees the threshold read-only', async ({ page }) => {
+  await login(page, 'viewer');
+  await page.goto('/readers');
+  await expect(page.getByLabel('Minutes')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Save threshold' })).toHaveCount(0);
+});

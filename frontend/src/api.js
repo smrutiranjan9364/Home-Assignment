@@ -1,9 +1,5 @@
-export const token = () => sessionStorage.getItem("trackpoint-token");
-export function saveToken(value) {
-  value
-    ? sessionStorage.setItem("trackpoint-token", value)
-    : sessionStorage.removeItem("trackpoint-token");
-}
+// The session lives in an HttpOnly cookie set by the server, so no token is ever stored or readable here.
+export const CSRF_HEADERS = { "X-Requested-With": "TrackPoint" };
 export function errorMessage(data) {
   if (typeof data === "string") return data;
   if (Array.isArray(data)) return data.map(errorMessage).join(" ");
@@ -16,7 +12,7 @@ export async function api(path, options = {}) {
   const response = await fetch(`/api/${path}`, {
     ...options,
     headers: {
-      ...(token() ? { Authorization: `Token ${token()}` } : {}),
+      ...CSRF_HEADERS,
       ...(!form && options.body ? { "Content-Type": "application/json" } : {}),
       ...options.headers,
     },

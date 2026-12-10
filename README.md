@@ -133,7 +133,7 @@ The simulator sends `{reader_id, tag_id, rssi, ts}` to `factory/{reader_id}/scan
 
 An asset row is locked during ingestion. Repeated tag/reader observations within 10 seconds of the last stored event do not create another `ScanEvent` or movement. A newer duplicate can update presence time. Older/equal timestamps cannot move an asset backward. A change of zone creates exactly one `Movement` in the same transaction. Very old events (over 24 hours) and timestamps more than 30 seconds in the future are rejected.
 
-The simulator uses 47 of the 50 seeded tags; the last three deliberately remain unseen so alerts can be demonstrated. Reader health is computed at read time from the last received heartbeat, with a 90-second timeout. Unseen asset timing uses `UNSEEN_SECONDS`, default 600. Acknowledged alerts remain visible with an acknowledged status; a fresh RFID scan clears the acknowledgement. All timeline and report timestamps are stored in UTC; the UI displays timeline timestamps in the browser’s local timezone.
+The simulator uses 47 of the 50 seeded tags; the last three deliberately remain unseen so alerts can be demonstrated. Reader health is computed at read time from the last received heartbeat, with a 90-second timeout. Unseen asset timing defaults to `UNSEEN_SECONDS` (600) and can be changed at runtime from the Readers & zones page (`PUT /api/settings/`, `infrastructure.manage`, 30 s – 7 days, audited). Acknowledged alerts remain visible with an acknowledged status; a fresh RFID scan clears the acknowledgement. All timeline and report timestamps are stored in UTC; the UI displays timeline timestamps in the browser’s local timezone.
 
 RFID establishes where an asset was seen, not which person physically carried it. Manual movements record the authenticated user. `assigned_to` is a descriptive assignee, not an inferred mover.
 
@@ -227,13 +227,13 @@ Verified locally by building `Dockerfile.render` and running it against throwawa
 - Reader health and unseen alerts are computed at read time; there is no push notification (email/SMS) for alerts.
 - The simulator is the only data source; no real reader hardware or vendor protocol is integrated.
 - Single-node design: one Daphne process and one Celery worker; scaling out would need sticky routing review and Redis sizing. API throttle counters live in process memory (use a shared cache to scale out).
-- Session tokens expire after `TOKEN_TTL_HOURS` (default 12) and live in `sessionStorage`; there is no refresh-token flow.
+- Session tokens expire after `TOKEN_TTL_HOURS` (default 12) and are delivered in an `HttpOnly`, `SameSite=Strict` cookie (`trackpoint_session`), so page scripts never see them; the SPA stores nothing in `localStorage`/`sessionStorage`. State-changing cookie requests must carry `X-Requested-With: TrackPoint` (CSRF defence). There is no refresh-token flow.
 - The free Render web service sleeps after ~15 minutes idle (pausing the simulator); `.github/workflows/keepalive.yml` pings it every 10 minutes, which needs GitHub Actions enabled on the repository.
 - RFID shows where a tag was seen, not who physically moved it; `assigned_to` is descriptive.
 
 ## API reference
 
-All paths have a trailing slash. Send `Authorization: Token <token>` after logging in. JSON is the default request format; CSV imports use multipart form data. Lists of assets, movements, users, audit entries, and reports are paginated (default 10 per page; `page_size` up to 100). Responses include `count`, `page`, `page_size`, `total_pages`, `next`, `previous` and `results`; a page past the end returns the last page. `GET /api/assets/` also accepts `ordering` (`name`, `tag`, `category`, `zone`, `assigned_to`, `last_seen`, with an optional `-` prefix). Readers, zones, and roles return arrays.
+All paths have a trailing slash. After logging in the browser session cookie is used; API clients may instead send `Authorization: Token <token>` (returned by login). JSON is the default request format; CSV imports use multipart form data. Lists of assets, movements, users, audit entries, and reports are paginated (default 10 per page; `page_size` up to 100). Responses include `count`, `page`, `page_size`, `total_pages`, `next`, `previous` and `results`; a page past the end returns the last page. `GET /api/assets/` also accepts `ordering` (`name`, `tag`, `category`, `zone`, `assigned_to`, `last_seen`, with an optional `-` prefix). Readers, zones, and roles return arrays.
 
 | Method | Path | Permission / purpose |
 | --- | --- | --- |
@@ -254,6 +254,7 @@ All paths have a trailing slash. Send `Authorization: Token <token>` after loggi
 | GET | `/api/zones/hourly/` | `dashboard.view`; scoped movements per hour per zone, last 24 h |
 | GET | `/api/zones/`, `/api/zones/summary/` | `dashboard.view`; scoped zones and live board |
 | POST / PATCH / DELETE | `/api/zones/`, `/api/zones/{id}/` | `infrastructure.manage` |
+| GET / PUT | `/api/settings/` | GET `dashboard.view`; PUT `infrastructure.manage` (`unseen_seconds`) |
 | GET | `/api/readers/` | `dashboard.view`; computed online status |
 | POST / PATCH / DELETE | `/api/readers/`, `/api/readers/{id}/` | `infrastructure.manage` |
 | GET / POST / PATCH | `/api/users/`, `/api/users/{id}/` | `user.manage` |
@@ -301,7 +302,7 @@ Browser workflow tests need the local frontend/API running and the seeded accoun
 python3 scripts/local.py npm test --prefix frontend
 ```
 
-The implementation was verified with 48 backend tests on SQLite and PostgreSQL, four Chrome browser workflows (including a 390-pixel mobile viewport), Django system/migration checks, and a Vite build. Frontend dependency audit reported zero vulnerabilities at verification time.
+The implementation was verified with 60 backend tests on SQLite and PostgreSQL, four Chrome browser workflows (including a 390-pixel mobile viewport), Django system/migration checks, and a Vite build. Frontend dependency audit reported zero vulnerabilities at verification time.
 
 The complete Docker Compose stack and real MQTT/Redis/Celery service integration have not been run in this workspace because Docker’s daemon was unavailable. Their configuration is included and Compose validation passes. PostgreSQL tests used a separate temporary local instance, not an existing user database. No public deployment was attempted. QR labels (`GET /api/assets/{id}/label/`), the hourly movement chart (`GET /api/zones/hourly/`) and a GitHub Actions CI workflow (`.github/workflows/ci.yml`, backend tests on SQLite plus frontend build) are included. No screen recording or submission package was produced.
 # Home-Assignment

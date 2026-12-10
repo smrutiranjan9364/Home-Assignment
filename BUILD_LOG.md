@@ -66,3 +66,9 @@ A full QA pass (366 checks: auth, RBAC, assets, CSV, MQTT/simulator, scan pipeli
 - 12 regression tests added (48 backend tests pass).
 - Main AI prompt: "Act as a Senior QA Engineer ... test the existing project against the assignment" followed by "fix all bugs".
 
+
+## QA closure pass
+- Session token moved from `sessionStorage` to an HttpOnly SameSite=Strict cookie (`X-Requested-With` CSRF header on cookie writes; WebSocket authenticates from the cookie at handshake). Header tokens still work for API clients.
+- Unseen threshold is now a runtime `AppSetting` (`GET/PUT /api/settings/`) with a panel on the Readers page; env `UNSEEN_SECONDS` remains the default.
+- Report schedule configurable via `REPORT_HOUR`/`REPORT_MINUTE` (default 00:05 UTC); verified a real beat firing in an isolated stack.
+- 60 backend tests, 7 Playwright workflows (cookie session, threshold UI added).
