@@ -4,8 +4,8 @@ const password = process.env.DEMO_PASSWORD;
 test.beforeAll(() => { if (!password) throw new Error('Load DEMO_PASSWORD from .env before browser tests.'); });
 async function login(page, username) {
   await page.goto('/');
-  await page.getByLabel('Username', { exact: true }).fill(username);
-  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByLabel(/^Username/).fill(username);
+  await page.getByLabel(/^Password/).fill(password);
   await page.getByRole('button', { name: 'Sign in to workspace' }).click();
   await expect(page.getByRole('heading', { name: 'Operations overview' })).toBeVisible();
 }
@@ -17,9 +17,9 @@ test('administrator creates, finds, moves, and deactivates an asset', async ({ p
   await page.getByRole('link', { name: 'Assets', exact: true }).click();
   await page.getByRole('button', { name: 'Add asset', exact: true }).click();
   const name = `Browser test tool ${Date.now()}`;
-  await page.getByLabel('Asset name').fill(name);
-  await page.getByLabel('RFID tag ID').fill(`E2E-${Date.now()}`);
-  await page.getByLabel('Category', { exact: true }).fill('Tools');
+  await page.getByLabel(/^Asset name/).fill(name);
+  await page.getByLabel(/^RFID tag ID/).fill(`E2E-${Date.now()}`);
+  await page.getByLabel(/^Category/).fill('Tools');
   await page.getByLabel('Assigned to', { exact: true }).fill('Test Operator');
   await page.getByLabel('Initial zone').selectOption({ label: 'Stores' });
   await page.getByRole('button', { name: 'Save asset' }).click();
@@ -69,7 +69,7 @@ test('all management screens load and custom role can be created', async ({ page
   await page.goto('/roles');
   await page.getByRole('button', { name: 'Create role' }).click();
   const name = `Browser auditor ${Date.now()}`;
-  await page.getByLabel('Role name').fill(name);
+  await page.getByLabel(/^Role name/).fill(name);
   await page.getByLabel('View the audit log').check();
   await page.getByRole('button', { name: 'Save role' }).click();
   await expect(page.getByRole('heading', { name })).toBeVisible();

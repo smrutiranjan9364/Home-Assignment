@@ -110,6 +110,104 @@ function PageHeading({ eyebrow = "WORKSPACE", title, text, children }) {
     </div>
   );
 }
+const FIELD_NAMES = { file: "a CSV file" };
+function fieldLabel(control) {
+  const label = control.closest("label");
+  const text = label?.querySelector(".label-text")?.textContent || "";
+  return text.replace("*", "").trim() || control.name || "This field";
+}
+function fieldMessage(control) {
+  const v = control.validity,
+    name = fieldLabel(control);
+  if (v.valueMissing)
+    return control.tagName === "SELECT"
+      ? `Select ${name.toLowerCase()}`
+      : control.type === "file"
+        ? "Choose a CSV file"
+        : `${name} is required`;
+  if (v.typeMismatch)
+    return control.type === "email"
+      ? "Enter a valid email address"
+      : `${name} is not valid`;
+  if (v.tooShort)
+    return `${name} must be at least ${control.minLength} characters`;
+  if (v.tooLong)
+    return `${name} must be at most ${control.maxLength} characters`;
+  if (v.patternMismatch) return `${name} has an invalid format`;
+  return control.validationMessage;
+}
+function clearField(control) {
+  control.removeAttribute("aria-invalid");
+  control.closest("label")?.removeAttribute("data-error");
+}
+/* Form with inline field validation: no browser bubbles, red messages under each field. */
+function Form({ onSubmit, children, ...props }) {
+  const ref = useRef();
+  const [hasRequired, setHasRequired] = useState(false);
+  useEffect(() => {
+    setHasRequired(!!ref.current?.querySelector(".req"));
+  });
+  function validate(e) {
+    const form = ref.current;
+    let first = null;
+    for (const control of form.elements) {
+      if (!control.willValidate) continue;
+      if (
+        control.required &&
+        control.type !== "file" &&
+        control.type !== "checkbox" &&
+        control.tagName !== "SELECT" &&
+        !control.value.trim()
+      )
+        control.setCustomValidity(" ");
+      else control.setCustomValidity("");
+      if (control.checkValidity()) {
+        clearField(control);
+        continue;
+      }
+      first ||= control;
+      const message = control.validity.customError
+        ? `${fieldLabel(control)} is required`
+        : fieldMessage(control);
+      control.setAttribute("aria-invalid", "true");
+      const label = control.closest("label");
+      if (label) label.setAttribute("data-error", message);
+    }
+    if (first) {
+      e.preventDefault();
+      first.focus();
+      if (!first.closest("label")) first.reportValidity();
+      return false;
+    }
+    return true;
+  }
+  return (
+    <form
+      {...props}
+      ref={ref}
+      noValidate
+      onInput={(e) => {
+        e.target.setCustomValidity?.("");
+        clearField(e.target);
+      }}
+      onChange={(e) => clearField(e.target)}
+      onSubmit={(e) => {
+        if (validate(e)) onSubmit?.(e);
+        else e.preventDefault();
+      }}
+    >
+      {hasRequired && (
+        <p className="required-note">
+          <i className="req" aria-hidden="true">
+            *
+          </i>{" "}
+          Required field
+        </p>
+      )}
+      {children}
+    </form>
+  );
+}
 function Modal({ title, children, onClose }) {
   const ref = useRef();
   useEffect(() => {
@@ -226,14 +324,19 @@ function Login({ onLogin }) {
         </span>
       </div>
       <div className="login-form">
-        <form onSubmit={submit}>
+        <Form onSubmit={submit}>
           <Badge tone="green">
             <span className="dot" /> DEVELOPMENT
           </Badge>
           <h2>Welcome back.</h2>
           <p>Sign in to your asset workspace.</p>
           <label>
-            Username
+            <span className="label-text">
+              Username
+              <i className="req" aria-hidden="true">
+                *
+              </i>
+            </span>
             <input
               autoComplete="username"
               required
@@ -243,7 +346,12 @@ function Login({ onLogin }) {
             />
           </label>
           <label>
-            Password
+            <span className="label-text">
+              Password
+              <i className="req" aria-hidden="true">
+                *
+              </i>
+            </span>
             <input
               type="password"
               autoComplete="current-password"
@@ -264,7 +372,7 @@ function Login({ onLogin }) {
               file.
             </span>
           </div>
-        </form>
+        </Form>
       </div>
     </div>
   );
@@ -291,6 +399,7 @@ const navigation = [
   ["/roles", "Roles & permissions", ShieldCheck, "role.manage"],
   ["/audit", "Audit log", ScrollText, "audit.view"],
 ];
+const ADMIN_FROM = 5;
 function App() {
   const route = useLocation();
   const section =
@@ -401,26 +510,36 @@ function App() {
             </div>
             <Badge>DEV</Badge>
           </div>
-          <div className="nav-label">WORKSPACE</div>
+          <div className="nav-label">Workspace</div>
           <nav>
-            {navigation
-              .filter((n) => can(me, n[3]))
-              .map(([path, label, Icon], i) => (
-                <React.Fragment key={path}>
-                  {i === 5 && (
-                    <div className="nav-label admin-label">ADMINISTRATION</div>
-                  )}
-                  <NavLink
-                    to={path}
-                    end={path === "/"}
-                    onClick={() => setMobile(false)}
-                  >
-                    <Icon size={19} />
-                    <span>{label}</span>
-                    {path === "/" && <span className="nav-dot" />}
-                  </NavLink>
-                </React.Fragment>
-              ))}
+            {(() => {
+              const visible = navigation.filter((n) => can(me, n[3])),
+                firstAdmin = visible.find(
+                  (n) => navigation.indexOf(n) >= ADMIN_FROM,
+                );
+              return visible.map((n) => {
+                const [path, label, Icon] = n;
+                return (
+                  <React.Fragment key={path}>
+                    {n === firstAdmin && (
+                      <div className="nav-label admin-label">
+                        Administration
+                      </div>
+                    )}
+                    <NavLink
+                      to={path}
+                      end={path === "/"}
+                      onClick={() => setMobile(false)}
+                    >
+                      <span className="nav-icon">
+                        <Icon size={18} />
+                      </span>
+                      <span>{label}</span>
+                    </NavLink>
+                  </React.Fragment>
+                );
+              });
+            })()}
           </nav>
           <div className="sidebar-bottom">
             <div className="scope-note">
@@ -609,11 +728,16 @@ function PasswordReset() {
   return (
     <div className="reset">
       <Brand />
-      <form className="panel" onSubmit={submit}>
+      <Form className="panel" onSubmit={submit}>
         <h1>Choose a new password</h1>
         <p>Your administrator requires a password change before continuing.</p>
         <label>
-          Current password
+          <span className="label-text">
+            Current password
+            <i className="req" aria-hidden="true">
+              *
+            </i>
+          </span>
           <input
             name="current_password"
             type="password"
@@ -622,7 +746,12 @@ function PasswordReset() {
           />
         </label>
         <label>
-          New password
+          <span className="label-text">
+            New password
+            <i className="req" aria-hidden="true">
+              *
+            </i>
+          </span>
           <input
             name="password"
             type="password"
@@ -635,7 +764,7 @@ function PasswordReset() {
         <button className="button primary" disabled={busy}>
           Update password
         </button>
-      </form>
+      </Form>
     </div>
   );
 }
@@ -995,10 +1124,15 @@ function AssetForm({ asset, onClose }) {
   }
   return (
     <Modal title={asset ? "Edit asset" : "Add an asset"} onClose={onClose}>
-      <form onSubmit={submit}>
+      <Form onSubmit={submit}>
         <div className="form-grid">
           <label>
-            Asset name
+            <span className="label-text">
+              Asset name
+              <i className="req" aria-hidden="true">
+                *
+              </i>
+            </span>
             <input
               name="name"
               required
@@ -1007,7 +1141,12 @@ function AssetForm({ asset, onClose }) {
             />
           </label>
           <label>
-            RFID tag ID
+            <span className="label-text">
+              RFID tag ID
+              <i className="req" aria-hidden="true">
+                *
+              </i>
+            </span>
             <input
               name="tag_id"
               required
@@ -1017,7 +1156,12 @@ function AssetForm({ asset, onClose }) {
             />
           </label>
           <label>
-            Category
+            <span className="label-text">
+              Category
+              <i className="req" aria-hidden="true">
+                *
+              </i>
+            </span>
             <input
               name="category"
               aria-label="Category"
@@ -1042,7 +1186,14 @@ function AssetForm({ asset, onClose }) {
           </label>
           {!asset && (
             <label>
-              Initial zone
+              <span className="label-text">
+                Initial zone
+                {me.scope !== "all" && (
+                  <i className="req" aria-hidden="true">
+                    *
+                  </i>
+                )}
+              </span>
               <select name="current_zone" required={me.scope !== "all"}>
                 <option value="">Unassigned</option>
                 {me.zones.map((z) => (
@@ -1063,7 +1214,7 @@ function AssetForm({ asset, onClose }) {
             {busy ? "Saving…" : "Save asset"}
           </button>
         </div>
-      </form>
+      </Form>
     </Modal>
   );
 }
@@ -1090,7 +1241,7 @@ function ImportForm({ onClose }) {
   }
   return (
     <Modal title="Import assets" onClose={onClose}>
-      <form onSubmit={submit}>
+      <Form onSubmit={submit}>
         <p>
           Upload a UTF-8 CSV with name, tag_id, category, assigned_to, and
           current_zone (zone ID). Required columns: name, tag_id, category.
@@ -1100,7 +1251,12 @@ function ImportForm({ onClose }) {
           rows are saved.
         </p>
         <label>
-          CSV file
+          <span className="label-text">
+            CSV file
+            <i className="req" aria-hidden="true">
+              *
+            </i>
+          </span>
           <input type="file" name="file" accept=".csv,text/csv" required />
         </label>
         <ErrorBox error={error} />
@@ -1110,7 +1266,7 @@ function ImportForm({ onClose }) {
             {busy ? "Importing…" : "Import CSV"}
           </button>
         </div>
-      </form>
+      </Form>
     </Modal>
   );
 }
@@ -1367,7 +1523,7 @@ function AssetDetail() {
           </div>
           <p>Last seen: {dateTime(a.last_seen)}</p>
           {can(me, "asset.move") && a.active && (
-            <form
+            <Form
               onSubmit={(e) => {
                 e.preventDefault();
                 const zone = new FormData(e.currentTarget).get("zone");
@@ -1389,7 +1545,7 @@ function AssetDetail() {
                 <MapPin size={16} />
                 Update location
               </button>
-            </form>
+            </Form>
           )}
           {a.unseen && can(me, "alert.acknowledge") && (
             <button
@@ -1537,10 +1693,15 @@ function Readers() {
           title={`${modal.item ? "Edit" : "Add"} ${modal.kind === "zones" ? "zone" : "reader"}`}
           onClose={() => setModal(null)}
         >
-          <form onSubmit={submit}>
+          <Form onSubmit={submit}>
             {modal.kind === "zones" ? (
               <label>
-                Zone name
+                <span className="label-text">
+                  Zone name
+                  <i className="req" aria-hidden="true">
+                    *
+                  </i>
+                </span>
                 <input
                   name="name"
                   defaultValue={modal.item?.name}
@@ -1551,7 +1712,12 @@ function Readers() {
             ) : (
               <>
                 <label>
-                  Reader ID
+                  <span className="label-text">
+                    Reader ID
+                    <i className="req" aria-hidden="true">
+                      *
+                    </i>
+                  </span>
                   <input
                     name="reader_id"
                     defaultValue={modal.item?.reader_id}
@@ -1560,7 +1726,12 @@ function Readers() {
                   />
                 </label>
                 <label>
-                  Zone
+                  <span className="label-text">
+                    Zone
+                    <i className="req" aria-hidden="true">
+                      *
+                    </i>
+                  </span>
                   <select name="zone" defaultValue={modal.item?.zone} required>
                     {items(zones.data).map((z) => (
                       <option key={z.id} value={z.id}>
@@ -1577,7 +1748,7 @@ function Readers() {
                 Save
               </button>
             </div>
-          </form>
+          </Form>
         </Modal>
       )}
     </>
@@ -1695,7 +1866,7 @@ function Reports() {
           <h2>Movement report</h2>
           <p>Export timestamps, locations, and who performed each move.</p>
         </div>
-        <form
+        <Form
           onSubmit={(e) => {
             e.preventDefault();
             download(day);
@@ -1712,7 +1883,7 @@ function Reports() {
             <Download size={16} />
             Download CSV
           </button>
-        </form>
+        </Form>
       </div>
       <div className="section-title">
         <h2>Scheduled reports</h2>
@@ -1897,16 +2068,26 @@ function Team() {
           title={modal.id ? "Edit member" : "Add member"}
           onClose={() => setModal(null)}
         >
-          <form onSubmit={submit}>
+          <Form onSubmit={submit}>
             <div className="form-grid">
               {!modal.id && (
                 <>
                   <label>
-                    Username
+                    <span className="label-text">
+                      Username
+                      <i className="req" aria-hidden="true">
+                        *
+                      </i>
+                    </span>
                     <input name="username" required maxLength={150} />
                   </label>
                   <label>
-                    Temporary password
+                    <span className="label-text">
+                      Temporary password
+                      <i className="req" aria-hidden="true">
+                        *
+                      </i>
+                    </span>
                     <input
                       name="password"
                       type="password"
@@ -1926,7 +2107,12 @@ function Team() {
                 <input type="email" name="email" defaultValue={modal.email} />
               </label>
               <label>
-                Role
+                <span className="label-text">
+                  Role
+                  <i className="req" aria-hidden="true">
+                    *
+                  </i>
+                </span>
                 <select name="role" defaultValue={modal.role || ""} required>
                   <option value="" disabled>
                     Select role
@@ -1976,7 +2162,7 @@ function Team() {
                 Save member
               </button>
             </div>
-          </form>
+          </Form>
         </Modal>
       )}
     </>
@@ -2062,10 +2248,15 @@ function Roles() {
           title={modal.id ? "Edit role" : "Create a custom role"}
           onClose={() => setModal(null)}
         >
-          <form onSubmit={submit}>
+          <Form onSubmit={submit}>
             <div className="form-grid">
               <label>
-                Role name
+                <span className="label-text">
+                  Role name
+                  <i className="req" aria-hidden="true">
+                    *
+                  </i>
+                </span>
                 <input
                   name="name"
                   required
@@ -2104,7 +2295,7 @@ function Roles() {
                 Save role
               </button>
             </div>
-          </form>
+          </Form>
         </Modal>
       )}
     </>

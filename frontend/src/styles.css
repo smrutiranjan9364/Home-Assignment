@@ -2010,3 +2010,216 @@ pre {
     flex-wrap: wrap;
   }
 }
+
+/* ---- Form validation ---- */
+.req {
+  color: #dc2626;
+  font-style: normal;
+  font-weight: 700;
+  margin-left: 3px;
+}
+.label-text {
+  display: block;
+}
+.required-note {
+  margin: 14px 0 -4px !important;
+  font-size: 12px !important;
+  color: var(--muted);
+}
+.required-note .req {
+  margin: 0;
+}
+label[data-error]::after {
+  content: attr(data-error);
+  display: block;
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  animation: field-error-in 0.18s ease;
+}
+label[data-error]::before {
+  content: none;
+}
+input[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border-color: #dc2626;
+  background: #fff8f8;
+}
+input[aria-invalid="true"]:focus,
+select[aria-invalid="true"]:focus {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px #dc262620;
+}
+@keyframes field-error-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+/* ---- Modern sidebar ---- */
+.sidebar {
+  width: 260px;
+  background:
+    radial-gradient(120% 60% at 0% 0%, #1b3566 0%, transparent 55%),
+    linear-gradient(180deg, #0f1c33 0%, #0a1424 100%);
+  border-right: 1px solid #ffffff0f;
+  padding: 26px 14px 0;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff22 transparent;
+}
+.main-shell {
+  margin-left: 260px;
+  width: calc(100% - 260px);
+}
+.brand {
+  padding: 0 8px;
+}
+.brand-icon {
+  background: linear-gradient(135deg, #4f86ff, #2751c9);
+  box-shadow: 0 6px 16px #2f63e04d;
+}
+.workspace {
+  background: #ffffff0a;
+  border: 1px solid #ffffff14;
+  border-radius: 14px;
+  padding: 11px 12px;
+  margin: 26px 0 24px;
+}
+.workspace-logo {
+  background: linear-gradient(135deg, #34507f, #284066);
+  color: #cfe0ff;
+  border-radius: 10px;
+}
+.nav-label {
+  font-size: 10.5px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #7488a6;
+  padding: 0 12px;
+  margin: 0 0 8px;
+}
+.admin-label {
+  margin-top: 22px;
+}
+nav a {
+  position: relative;
+  gap: 12px;
+  padding: 7px 10px;
+  margin: 2px 0;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #b4c1d6;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+nav a .nav-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #ffffff0a;
+  color: #8fa3c0;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+nav a svg {
+  color: inherit;
+}
+nav a:hover {
+  background: #ffffff0d;
+  color: #fff;
+}
+nav a:hover .nav-icon {
+  color: #dbe7ff;
+  background: #ffffff14;
+}
+nav a.active {
+  background: linear-gradient(90deg, #4f86ff2e, #4f86ff0d);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px #6f9bff26;
+}
+nav a.active::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 10px;
+  bottom: 10px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #7fa8ff, #3b6fe8);
+}
+nav a.active .nav-icon {
+  background: linear-gradient(135deg, #5b8dff, #2f63e0);
+  color: #fff;
+  box-shadow: 0 6px 14px #2f63e066;
+}
+.sidebar-bottom {
+  padding: 24px 0 14px;
+}
+.scope-note {
+  align-items: center;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #3ddc9714;
+  border: 1px solid #3ddc9724;
+  color: #9fe5c3;
+}
+.scope-note small {
+  color: #86c9aa;
+}
+.profile {
+  background: #ffffff0a;
+  border: 1px solid #ffffff14;
+  border-radius: 14px;
+  padding: 10px 12px;
+  transition: background 0.15s;
+}
+.profile:hover {
+  background: #ffffff12;
+}
+.profile > span:nth-child(2) {
+  min-width: 0;
+}
+.avatar {
+  background: linear-gradient(135deg, #5b8dff, #2f63e0);
+  border: 0;
+  color: #fff;
+}
+@media (max-width: 1200px) {
+  .sidebar {
+    width: 240px;
+  }
+  .main-shell {
+    margin-left: 240px;
+    width: calc(100% - 240px);
+  }
+}
+@media (max-width: 1024px) {
+  .main-shell {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+@media (max-width: 1024px) and (min-width: 701px) {
+  .sidebar {
+    width: 272px;
+  }
+}
+@media (max-width: 700px) {
+  .sidebar {
+    width: min(300px, 86vw);
+  }
+  nav a.active::before {
+    left: -14px;
+  }
+}
+.login-form .required-note { display: none; }
