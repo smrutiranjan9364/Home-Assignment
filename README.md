@@ -45,6 +45,8 @@ Ports: frontend 5173, backend 8000, PostgreSQL 5432, Redis 6379, MQTT 1883. All 
 
 ## Develop without app containers
 
+Python 3.12 matches the Docker images and CI. On Python 3.14 the pinned Celery 5.6 cannot use its default prefork pool, so the worker command below uses `--pool=solo` (fine for one worker process); Celery 5.7 supports 3.14 but needs `redis>=6`, which breaks idle WebSocket connections with `channels-redis` 4.3.
+
 Use Python 3.12+ and Node 22.12+ (the assignment permits Python 3.11+, but this setup is tested on a newer interpreter). Start only the dependencies through Compose:
 
 ```sh
@@ -64,7 +66,7 @@ python3 scripts/local.py .venv/bin/python backend/manage.py runserver 127.0.0.1:
 npm run dev --prefix frontend -- --host 127.0.0.1
 python3 scripts/local.py .venv/bin/python backend/manage.py mqtt_consumer
 python3 scripts/local.py .venv/bin/python simulator/simulator.py
-python3 scripts/local.py .venv/bin/celery --workdir=backend -A config worker --loglevel=info --concurrency=1
+python3 scripts/local.py .venv/bin/celery --workdir=backend -A config worker --loglevel=info --concurrency=1 --pool=solo
 python3 scripts/local.py .venv/bin/celery --workdir=backend -A config beat --loglevel=info --schedule=/tmp/trackpoint-celerybeat
 ```
 
