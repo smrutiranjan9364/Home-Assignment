@@ -1,14 +1,17 @@
+import json
+
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from rest_framework.authtoken.models import Token
 
+from .authentication import token_expired
 from .permissions import codes, zone_ids
 
 
 @database_sync_to_async
 def authorize(key):
     token = Token.objects.select_related("user__profile__role").filter(key=key).first()
-    if not token:
+    if not token or token_expired(token):
         return None
     user = token.user
     p = getattr(user, "profile", None)
@@ -29,6 +32,18 @@ class DashboardConsumer(AsyncJsonWebsocketConsumer):
         self.key = None
         self.groups_joined = []
         await self.accept()
+
+    async def receive(self, text_data=None, bytes_data=None):
+        # Reject oversized, binary and malformed frames with a clean close instead of an error.
+        if text_data is None or len(text_data) > 2048:
+            await self.close(code=4400)
+            return
+        try:
+            content = json.loads(text_data)
+        except ValueError:
+            await self.close(code=4400)
+            return
+        await self.receive_json(content)
 
     async def receive_json(self, content):
         if not isinstance(content, dict):

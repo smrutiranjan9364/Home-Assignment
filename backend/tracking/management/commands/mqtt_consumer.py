@@ -18,7 +18,14 @@ class Command(BaseCommand):
     help = "Consume local MQTT scans and reader heartbeats."
 
     def handle(self, *args, **options):
-        client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="trackpoint-consumer")
+        # Persistent session (clean_session=False + fixed client id): the broker queues QoS 1 scans
+        # while this process is down and delivers them when it reconnects.
+        client = mqtt.Client(
+            mqtt.CallbackAPIVersion.VERSION2,
+            client_id="trackpoint-consumer",
+            protocol=mqtt.MQTTv311,
+            clean_session=False,
+        )
         client.reconnect_delay_set(min_delay=1, max_delay=30)
 
         def connected(client, userdata, flags, reason, properties):
