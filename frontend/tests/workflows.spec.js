@@ -1,0 +1,76 @@
+import { test, expect } from '@playwright/test';
+
+const password = process.env.DEMO_PASSWORD;
+test.beforeAll(() => { if (!password) throw new Error('Load DEMO_PASSWORD from .env before browser tests.'); });
+async function login(page, username) {
+  await page.goto('/');
+  await page.getByLabel('Username', { exact: true }).fill(username);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in to workspace' }).click();
+  await expect(page.getByRole('heading', { name: 'Operations overview' })).toBeVisible();
+}
+test('administrator creates, finds, moves, and deactivates an asset', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await login(page, 'superadmin');
+  await expect(page.getByText('Live connected', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Assets', exact: true }).click();
+  await page.getByRole('button', { name: 'Add asset', exact: true }).click();
+  const name = `Browser test tool ${Date.now()}`;
+  await page.getByLabel('Asset name').fill(name);
+  await page.getByLabel('RFID tag ID').fill(`E2E-${Date.now()}`);
+  await page.getByLabel('Category', { exact: true }).fill('Tools');
+  await page.getByLabel('Assigned to', { exact: true }).fill('Test Operator');
+  await page.getByLabel('Initial zone').selectOption({ label: 'Stores' });
+  await page.getByRole('button', { name: 'Save asset' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Search assets' }).fill(name);
+  await page.getByRole('link', { name: new RegExp(name) }).first().click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  await page.getByLabel('Manual check-in / check-out').selectOption({ label: 'Dispatch' });
+  await page.getByRole('button', { name: 'Update location' }).click();
+  await expect(page.getByText('Moved by superadmin')).toBeVisible();
+  page.once('dialog', d => d.accept());
+  await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Deactivate', exact: true })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+test('viewer sees read-only UI and direct admin URL is denied', async ({ page }) => {
+  await login(page, 'viewer');
+  await expect(page.getByRole('link', { name: 'Add asset', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Team members', exact: true })).toHaveCount(0);
+  await page.goto('/users');
+  await expect(page.getByText('Access denied.', { exact: false })).toBeVisible();
+  await page.goto('/reports');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download CSV' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^trackpoint-.*\.csv$/);
+});
+test('manager receives only Stores and mobile layout stays within viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, 'manager');
+  await expect(page.getByRole('heading', { name: 'Stores', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dispatch', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Shop Floor', exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page.getByRole('link', { name: 'Assets', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Your asset directory.' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+test('all management screens load and custom role can be created', async ({ page }) => {
+  await login(page, 'superadmin');
+  for (const [path, title] of [['/readers', 'Connected to the floor.'], ['/alerts', 'Nothing out of sight.'], ['/users', 'The people behind the moves.'], ['/audit', 'A clear trail of every action.']]) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  }
+  await page.goto('/roles');
+  await page.getByRole('button', { name: 'Create role' }).click();
+  const name = `Browser auditor ${Date.now()}`;
+  await page.getByLabel('Role name').fill(name);
+  await page.getByLabel('View the audit log').check();
+  await page.getByRole('button', { name: 'Save role' }).click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+});
