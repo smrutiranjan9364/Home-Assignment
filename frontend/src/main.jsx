@@ -452,7 +452,7 @@ function Login({ onLogin }) {
           </div>
         </div>
         <span className="login-foot">
-          TrackPoint / Local development workspace
+          TrackPoint / {import.meta.env.DEV ? "Local development workspace" : "RFID asset tracking"}
         </span>
       </div>
       <div className="login-form">
@@ -646,11 +646,13 @@ function App() {
             <span className="workspace-logo">F</span>
             <div className="side-text">
               <strong>Factory workspace</strong>
-              <small>Local development</small>
+              <small>{import.meta.env.DEV ? "Local development" : "Live tracking"}</small>
             </div>
-            <span className="side-text badge-wrap">
-              <Badge>DEV</Badge>
-            </span>
+            {import.meta.env.DEV && (
+              <span className="side-text badge-wrap">
+                <Badge>DEV</Badge>
+              </span>
+            )}
           </div>
           <div className="nav-label">
             <span className="side-text">Workspace</span>

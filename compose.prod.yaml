@@ -11,6 +11,7 @@ x-backend: &backend
   restart: unless-stopped
   environment:
     DJANGO_DEBUG: "false"
+    TRUSTED_PROXIES: "1"
     POSTGRES_HOST: db
     REDIS_URL: redis://redis:6379/0
     MQTT_HOST: mqtt

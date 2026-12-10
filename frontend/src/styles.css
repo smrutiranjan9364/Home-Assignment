@@ -2646,3 +2646,38 @@ td.cell-action .muted {
     flex-wrap: wrap;
   }
 }
+
+/* Narrow screens: long unbroken names and the pagination footer must never widen the page */
+h1,
+h2,
+h3,
+.page-heading p,
+.detail-grid,
+td,
+.empty p,
+.zone-card li,
+.badge {
+  overflow-wrap: anywhere;
+}
+.pagination-info > *,
+.page-size {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  /* a wrapping column container sizes rows to their content; keep the rows inside the panel */
+  .pagination {
+    flex-wrap: nowrap;
+  }
+}
+@media (max-width: 400px) {
+  .pagination-info {
+    gap: 8px 12px;
+  }
+  .page-size {
+    flex-wrap: wrap;
+  }
+  .page-size select {
+    max-width: 90px;
+  }
+}

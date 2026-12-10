@@ -13,6 +13,8 @@ services:
         sync: false          # you type this in the Render dashboard; it is the password for all 5 demo logins
       - key: DJANGO_DEBUG
         value: "false"
+      - key: TRUSTED_PROXIES
+        value: "2"           # Render's proxy + the in-container Nginx; real client IP for audit and throttling
       - key: UNSEEN_SECONDS
         value: "600"
       - key: POSTGRES_DB
