@@ -188,6 +188,20 @@ Set in `.env` for a public deployment: `DJANGO_DEBUG=false`, `ALLOWED_HOSTS=<you
 
 Verified locally: Nginx serves the SPA, the API returns 401 without a token and 200 with one, a real browser session receives WebSocket `refresh` frames through Nginx, and all three readers report online from simulator heartbeats.
 
+## Deploy on Render (free tier)
+
+`render.yaml` is a Render Blueprint and `Dockerfile.render` builds one container that runs **Nginx, Daphne, Mosquitto (loopback only), the MQTT consumer, the simulator, Celery worker and beat** under supervisord. Postgres and Redis (Key Value) are Render's free managed services. Render terminates HTTPS, so the live URL is `https://trackpoint-xxxx.onrender.com`.
+
+1. Push this repository to GitHub.
+2. Render dashboard → **New → Blueprint** → select the repo → Render reads `render.yaml`.
+3. When prompted, enter **`DEMO_PASSWORD`** (the password for the five demo logins). `DJANGO_SECRET_KEY` is generated.
+4. Apply. The first build takes several minutes; on start the container runs migrations and `seed_demo`.
+5. Open the service URL and sign in as `superadmin`. Put the URL and password into the [Live demo](#live-demo) table.
+
+Notes: the free web service sleeps after ~15 minutes without traffic, which also pauses the simulator. Before a review, open the URL (or point a free uptime monitor such as UptimeRobot at it every 5 minutes) so the dashboard is moving. The free Postgres instance expires after Render's free-tier period, so create the database close to the review date. Everything shares one container, which keeps it within the free tier but is not how you would scale it; `compose.prod.yaml` is the multi-container layout.
+
+Verified locally by building `Dockerfile.render` and running it against throwaway Postgres and Redis containers: login, WebSocket refresh frames through Nginx, readers online and scans stored.
+
 ## Known limitations
 
 - TLS certificates come from the host platform or a front proxy (Caddy/certbot); `compose.prod.yaml` itself serves plain HTTP.

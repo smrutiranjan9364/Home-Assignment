@@ -1,0 +1,23 @@
+# Single-container build for Render's free tier: Nginx + Daphne + Mosquitto + MQTT consumer
+# + simulator + Celery worker/beat under supervisord. Postgres and Redis come from Render.
+FROM node:22-alpine AS web
+WORKDIR /app
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN apt-get update && apt-get install -y --no-install-recommends nginx mosquitto supervisor gettext-base \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY backend/ /app/
+COPY simulator/simulator.py /app/simulator.py
+COPY --from=web /app/dist /usr/share/nginx/html
+COPY infra/render/ /opt/render/
+RUN chmod +x /opt/render/start.sh
+ENV MQTT_HOST=127.0.0.1 DJANGO_DEBUG=false
+CMD ["/opt/render/start.sh"]

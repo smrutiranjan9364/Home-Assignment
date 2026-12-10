@@ -1,0 +1,41 @@
+# Render Blueprint: one free web service (everything in one container) + free Postgres + free Key Value (Redis).
+services:
+  - type: web
+    name: trackpoint
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DEMO_PASSWORD
+        sync: false          # you type this in the Render dashboard; it is the password for all 5 demo logins
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: UNSEEN_SECONDS
+        value: "600"
+      - key: POSTGRES_DB
+        fromDatabase: {name: trackpoint-db, property: database}
+      - key: POSTGRES_USER
+        fromDatabase: {name: trackpoint-db, property: user}
+      - key: POSTGRES_PASSWORD
+        fromDatabase: {name: trackpoint-db, property: password}
+      - key: POSTGRES_HOST
+        fromDatabase: {name: trackpoint-db, property: host}
+      - key: POSTGRES_PORT
+        fromDatabase: {name: trackpoint-db, property: port}
+      - key: REDIS_URL
+        fromService: {type: keyvalue, name: trackpoint-redis, property: connectionString}
+
+  - type: keyvalue
+    name: trackpoint-redis
+    plan: free
+    maxmemoryPolicy: noeviction
+    ipAllowList: []          # internal connections only
+
+databases:
+  - name: trackpoint-db
+    plan: free
+    databaseName: trackpoint
+    user: trackpoint
