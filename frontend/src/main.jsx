@@ -55,6 +55,10 @@ import {
   ArrowUp,
   ArrowDown,
   ChevronsUpDown,
+  Pencil,
+  KeyRound,
+  Unlock,
+  UserCheck,
 } from "lucide-react";
 import { api, items, timeAgo, token, saveToken } from "./api";
 import "@fontsource-variable/inter";
@@ -2096,7 +2100,14 @@ function Team() {
   const { me, revision, refresh, toast } = useApp();
   const [page, setPage] = useState(1),
     [size] = usePageSize(),
-    result = useData(`users/?page=${page}&page_size=${size}`, revision),
+    [search, setSearch] = useState(""),
+    [roleFilter, setRoleFilter] = useState(""),
+    [status, setStatus] = useState(""),
+    result = useData(
+      `users/?${new URLSearchParams({ page, page_size: size, search, role: roleFilter, status })}`,
+      revision,
+    ),
+    stats = useData("users/summary/", revision),
     roles = useData("roles/", revision),
     [modal, setModal] = useState(null),
     [error, setError] = useState(""),
@@ -2153,7 +2164,79 @@ function Team() {
         </button>
       </PageHeading>
       <ErrorBox error={result.error || roles.error || (!modal && error)} />
+      <div className="stats">
+        <Stat
+          title="Team members"
+          value={stats.data?.total ?? "—"}
+          icon={Users}
+          note="Accounts in this workspace"
+        />
+        <Stat
+          title="Active"
+          value={stats.data?.active ?? "—"}
+          icon={UserCheck}
+          note="Able to sign in"
+          green
+        />
+        <Stat
+          title="Locked"
+          value={stats.data?.locked ?? "—"}
+          icon={LockKeyhole}
+          note="After 5 failed sign-ins"
+          amber={!!stats.data?.locked}
+        />
+        <Stat
+          title="Password reset"
+          value={stats.data?.reset ?? "—"}
+          icon={KeyRound}
+          note="Waiting for a new password"
+          amber={!!stats.data?.reset}
+        />
+      </div>
       <div className="panel table-panel">
+        <div className="table-toolbar">
+          <div className="search-field">
+            <Search size={18} />
+            <input
+              aria-label="Search members"
+              placeholder="Search name, username, or email…"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+          <select
+            aria-label="Filter role"
+            value={roleFilter}
+            onChange={(e) => {
+              setRoleFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All roles</option>
+            {items(roles.data).map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter status"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="locked">Locked</option>
+            <option value="reset">Password reset pending</option>
+          </select>
+        </div>
         <div className="table-scroll">
           <table>
             <thead>
@@ -2162,81 +2245,136 @@ function Team() {
                 <th>Role</th>
                 <th>Zones</th>
                 <th>Status</th>
-                <th>Account controls</th>
+                <th className="th-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {items(result.data).map((u) => (
-                <tr key={u.id}>
-                  <td className="cell-title">
-                    <strong>{u.first_name || u.username}</strong>
-                    <small>{u.username}</small>
-                  </td>
-                  <td data-label="Role">{u.role_name}</td>
-                  <td data-label="Zones">
-                    {u.zones
-                      .map(
-                        (id) => me.zones.find((z) => z.id === id)?.name || id,
-                      )
-                      .join(", ")}
-                  </td>
-                  <td data-label="Status">
-                    <Badge
-                      tone={u.locked ? "amber" : u.is_active ? "green" : "gray"}
-                    >
-                      {u.locked
-                        ? "Locked"
-                        : u.is_active
-                          ? "Active"
-                          : "Inactive"}
-                    </Badge>
-                    {u.must_reset_password && (
-                      <small>Password reset required</small>
-                    )}
-                  </td>
-                  <td className="cell-action">
-                    {u.id !== me.id && (
-                      <div className="row-actions">
-                        <button
-                          className="button small"
-                          onClick={() => {
-                            setError("");
-                            setModal(u);
-                          }}
-                        >
-                          Edit
-                        </button>
-                        {u.locked && (
-                          <button
-                            className="button small"
-                            disabled={busy}
-                            onClick={() => control(u.id, "unlock")}
-                          >
-                            Unlock
-                          </button>
-                        )}
-                        <button
-                          className="button small"
-                          disabled={busy}
-                          onClick={() => {
-                            if (
-                              confirm(
-                                `Require ${u.username} to change their password?`,
-                              )
-                            )
-                              control(u.id, "force_reset");
-                          }}
-                        >
-                          Force reset
-                        </button>
+              {items(result.data).map((u) => {
+                const zoneNames = u.zones.map(
+                    (id) => me.zones.find((z) => z.id === id)?.name || `#${id}`,
+                  ),
+                  allZones =
+                    zoneNames.length > 0 &&
+                    zoneNames.length === me.zones.length;
+                return (
+                  <tr key={u.id}>
+                    <td className="cell-title">
+                      <div className="member-cell">
+                        <span className={`member-avatar tone-${u.id % 6}`}>
+                          {(u.first_name || u.username)
+                            .slice(0, 2)
+                            .toUpperCase()}
+                        </span>
+                        <span>
+                          <strong>
+                            {u.first_name || u.username}
+                            {u.id === me.id && <em className="you-tag">You</em>}
+                          </strong>
+                          <small>{u.email || `@${u.username}`}</small>
+                        </span>
                       </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td data-label="Role">
+                      <span className={`role-pill tone-${u.role % 6}`}>
+                        {u.role_name}
+                      </span>
+                    </td>
+                    <td data-label="Zones">
+                      <div className="chip-row">
+                        {allZones ? (
+                          <span className="chip all">All zones</span>
+                        ) : zoneNames.length ? (
+                          zoneNames.map((n) => (
+                            <span className="chip" key={n}>
+                              {n}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </div>
+                    </td>
+                    <td data-label="Status">
+                      <div className="status-stack">
+                        <span
+                          className={`status-pill ${
+                            u.locked ? "amber" : u.is_active ? "green" : "gray"
+                          }`}
+                        >
+                          <span className="dot" />
+                          {u.locked
+                            ? "Locked"
+                            : u.is_active
+                              ? "Active"
+                              : "Inactive"}
+                        </span>
+                        {u.must_reset_password && (
+                          <small>Password reset required</small>
+                        )}
+                      </div>
+                    </td>
+                    <td className="cell-action">
+                      {u.id !== me.id ? (
+                        <div className="row-actions icon-actions">
+                          <button
+                            className="icon-action"
+                            title="Edit member"
+                            aria-label={`Edit ${u.username}`}
+                            onClick={() => {
+                              setError("");
+                              setModal(u);
+                            }}
+                          >
+                            <Pencil size={16} />
+                            <span>Edit</span>
+                          </button>
+                          {u.locked && (
+                            <button
+                              className="icon-action"
+                              title="Unlock account"
+                              aria-label={`Unlock ${u.username}`}
+                              disabled={busy}
+                              onClick={() => control(u.id, "unlock")}
+                            >
+                              <Unlock size={16} />
+                              <span>Unlock</span>
+                            </button>
+                          )}
+                          <button
+                            className="icon-action"
+                            title="Force password reset"
+                            aria-label={`Force password reset for ${u.username}`}
+                            disabled={busy}
+                            onClick={() => {
+                              if (
+                                confirm(
+                                  `Require ${u.username} to change their password?`,
+                                )
+                              )
+                                control(u.id, "force_reset");
+                            }}
+                          >
+                            <KeyRound size={16} />
+                            <span>Reset</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+        {!items(result.data).length && (
+          <Empty>
+            {result.loading
+              ? "Loading members…"
+              : "No members match your filters."}
+          </Empty>
+        )}
         <Pagination data={result.data} page={page} setPage={setPage} />
       </div>
       {modal && (

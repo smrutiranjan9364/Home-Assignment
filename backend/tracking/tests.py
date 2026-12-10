@@ -465,3 +465,23 @@ class PaginationTests(FixtureMixin, TestCase):
         names = [a["name"] for a in self.client.get("/api/assets/?ordering=-name").json()["results"]]
         self.assertEqual(names, sorted(names, reverse=True))
         self.assertEqual(self.client.get("/api/assets/?ordering=password").status_code, 200)
+
+
+class UserDirectoryTests(FixtureMixin, TestCase):
+    def setUp(self):
+        self.seed()
+        self.client = self.client_for("superadmin")
+
+    def test_search_role_status_filters(self):
+        found = self.client.get("/api/users/?search=manag").json()
+        self.assertEqual([u["username"] for u in found["results"]], ["manager"])
+        role = Role.objects.get(name="Operator").pk
+        self.assertEqual(self.client.get(f"/api/users/?role={role}").json()["count"], 1)
+        Profile.objects.filter(user__username="viewer").update(locked=True)
+        self.assertEqual(self.client.get("/api/users/?status=locked").json()["count"], 1)
+        self.assertEqual(self.client.get("/api/users/?status=active").json()["count"], 4)
+
+    def test_summary_requires_permission(self):
+        summary = self.client.get("/api/users/summary/").json()
+        self.assertEqual(summary["total"], 5)
+        self.assertEqual(self.client_for("viewer").get("/api/users/summary/").status_code, 403)

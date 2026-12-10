@@ -521,8 +521,50 @@ class UserViewSet(viewsets.ModelViewSet):
     )
     permission_codes = {
         a: "user.manage"
-        for a in ["list", "retrieve", "create", "update", "partial_update", "controls"]
+        for a in [
+            "list",
+            "retrieve",
+            "create",
+            "update",
+            "partial_update",
+            "controls",
+            "summary",
+        ]
     }
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        params = self.request.query_params
+        if params.get("search"):
+            q = params["search"]
+            qs = qs.filter(
+                Q(username__icontains=q) | Q(first_name__icontains=q) | Q(email__icontains=q)
+            )
+        if params.get("role", "").isdigit():
+            qs = qs.filter(profile__role_id=params["role"])
+        status = params.get("status")
+        if status == "active":
+            qs = qs.filter(is_active=True, profile__locked=False)
+        elif status == "inactive":
+            qs = qs.filter(is_active=False)
+        elif status == "locked":
+            qs = qs.filter(profile__locked=True)
+        elif status == "reset":
+            qs = qs.filter(profile__must_reset_password=True)
+        return qs
+
+    @action(detail=False)
+    def summary(self, request):
+        users = User.objects.all()
+        return Response(
+            {
+                "total": users.count(),
+                "active": users.filter(is_active=True, profile__locked=False).count(),
+                "inactive": users.filter(is_active=False).count(),
+                "locked": users.filter(profile__locked=True).count(),
+                "reset": users.filter(profile__must_reset_password=True).count(),
+            }
+        )
 
     def save_user(self, request, obj=None):
         data = request.data
