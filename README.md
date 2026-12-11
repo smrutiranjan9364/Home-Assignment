@@ -302,7 +302,6 @@ Browser workflow tests need the local frontend/API running and the seeded accoun
 python3 scripts/local.py npm test --prefix frontend
 ```
 
-The implementation was verified with 60 backend tests on SQLite and PostgreSQL, four Chrome browser workflows (including a 390-pixel mobile viewport), Django system/migration checks, and a Vite build. Frontend dependency audit reported zero vulnerabilities at verification time.
+The implementation was verified with 60 backend tests on SQLite and PostgreSQL, seven Chrome browser workflows (including cookie-session and threshold checks) (including a 390-pixel mobile viewport), Django system/migration checks, and a Vite build. Frontend dependency audit reported zero vulnerabilities at verification time.
 
 The full Docker Compose stack (dev `compose.yaml` and `compose.prod.yaml`) was run with real Postgres, Redis, Mosquitto, Celery and the simulator, in isolated Compose projects that did not touch other containers. The app is deployed on Render (see Live demo) and was checked there with all five roles, WebSocket updates and live simulator data. QR labels (`GET /api/assets/{id}/label/`), the hourly movement chart (`GET /api/zones/hourly/`) and a GitHub Actions CI workflow (`.github/workflows/ci.yml`, backend tests on SQLite plus frontend build) are included. The screen recording and submission email are still to be done by the author.
-# Home-Assignment
