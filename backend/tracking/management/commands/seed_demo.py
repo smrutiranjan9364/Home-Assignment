@@ -91,6 +91,14 @@ class Command(BaseCommand):
                     if username == "operator"
                     else zones
                 )
+            elif os.getenv("RESET_DEMO_PASSWORDS", "").lower() == "true":
+                # Rotation: re-apply DEMO_PASSWORD to the seeded accounts and clear any lock.
+                user.set_password(password)
+                user.save()
+                Profile.objects.filter(user=user).update(
+                    failed_logins=0, locked_at=None, must_reset_password=False
+                )
+                self.stdout.write(f"Reset password for {username}")
         names = [
             ("Torque wrench", "Tools"),
             ("Digital caliper", "Gauges"),

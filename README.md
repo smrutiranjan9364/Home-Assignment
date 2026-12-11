@@ -174,6 +174,8 @@ The development stack uses Django’s Channels-aware dev server and Vite proxyin
 
 The simulator runs continuously on the hosted stack, so the dashboard updates live.
 
+**Rotating the demo password:** the seed only sets passwords when it creates a user. To rotate on Render, set `DEMO_PASSWORD` to the new value and add `RESET_DEMO_PASSWORDS=true`, let the service redeploy, then delete `RESET_DEMO_PASSWORDS` (it also clears lockouts).
+
 ## Production deployment
 
 `compose.prod.yaml` runs the same services as production would: **Nginx → Daphne (ASGI)**, Celery worker/beat, MQTT consumer, simulator, PostgreSQL, Redis, Mosquitto. The React app is built once and served by Nginx, which proxies `/api/` and `/ws/` (WebSocket upgrade) to Daphne. It is isolated from the dev stack and from any other Docker project: its own project name (`trackpoint-prod`), network and volumes, **one** published port (`WEB_PORT`, default 8080), no published database/Redis/MQTT ports, and no source bind mounts.

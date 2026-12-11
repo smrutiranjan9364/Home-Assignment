@@ -1,4 +1,5 @@
 import csv
+import os
 import io
 import tempfile
 from datetime import timedelta
@@ -737,3 +738,28 @@ class ReportScheduleTests(TestCase):
         schedule = settings.CELERY_BEAT_SCHEDULE["daily-movement-report"]["schedule"]
         self.assertEqual(schedule.hour, {0})
         self.assertEqual(schedule.minute, {5})
+
+
+class DemoPasswordRotationTests(TestCase):
+    def seeded(self, **env):
+        from django.core.management import call_command
+
+        with patch.dict(os.environ, {"DEMO_PASSWORD": "First-Pass-2026x!", **env}):
+            call_command("seed_demo", verbosity=0)
+
+    def test_password_not_changed_without_flag(self):
+        self.seeded()
+        self.seeded(DEMO_PASSWORD="Second-Pass-2026x!")
+        user = User.objects.get(username="viewer")
+        self.assertTrue(user.check_password("First-Pass-2026x!"))
+
+    def test_flag_rotates_passwords_and_unlocks(self):
+        self.seeded()
+        profile = Profile.objects.get(user__username="viewer")
+        profile.failed_logins, profile.locked_at = 5, timezone.now()
+        profile.save()
+        self.seeded(DEMO_PASSWORD="Second-Pass-2026x!", RESET_DEMO_PASSWORDS="true")
+        user = User.objects.get(username="viewer")
+        self.assertTrue(user.check_password("Second-Pass-2026x!"))
+        profile.refresh_from_db()
+        self.assertEqual((profile.failed_logins, profile.locked_at), (0, None))
