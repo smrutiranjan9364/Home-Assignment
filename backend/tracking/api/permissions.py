@@ -1,7 +1,7 @@
 from rest_framework.permissions import BasePermission
 from rest_framework.throttling import BaseThrottle
 
-from .models import AuditLog
+from tracking.models import AuditLog
 
 
 def profile(user):

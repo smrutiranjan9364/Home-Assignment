@@ -8,16 +8,16 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from ..models import (
+from tracking.api.permissions import audit, scoped_movements
+from tracking.api.serializers import (
+    AuditSerializer,
+    ReportSerializer,
+)
+from tracking.models import (
     AuditLog,
     Movement,
     RejectedScan,
     Report,
-)
-from ..permissions import audit, scoped_movements
-from ..serializers import (
-    AuditSerializer,
-    ReportSerializer,
 )
 
 
@@ -46,7 +46,7 @@ class ReportViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=False)
     def download(self, request):
-        from ..tasks import movement_csv
+        from tracking.tasks import movement_csv
 
         raw = request.query_params.get("day", timezone.localdate().isoformat())
         try:

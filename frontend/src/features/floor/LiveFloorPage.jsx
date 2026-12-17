@@ -1,19 +1,19 @@
 import { useEffect, useState } from "react";
-import { useApp } from "../context";
-import { useData } from "../hooks";
-import { items, timeAgo } from "../api";
-import { can } from "../utils";
-import { PageHeading } from "../components/PageHeading";
-import { ErrorBox } from "../components/ErrorBox";
-import { Badge } from "../components/Badge";
-import { Empty } from "../components/Empty";
-import { RejectedScans } from "../components/RejectedScans";
-import { SimulatorPanel } from "../components/SimulatorPanel";
+import { useApp } from "../../context/AppContext";
+import { useData } from "../../hooks/index";
+import { items, timeAgo } from "../../api/client";
+import { can } from "../../lib/utils";
+import { PageHeading } from "../../components/PageHeading";
+import { ErrorMessage } from "../../components/ErrorMessage";
+import { Badge } from "../../components/Badge";
+import { EmptyState } from "../../components/EmptyState";
+import { RejectedScans } from "../../components/RejectedScans";
+import { SimulatorPanel } from "./SimulatorPanel";
 import { ArrowRight, MoveRight, Radio } from "lucide-react";
 
 const FRESH_MS = 20000;
 
-export function Floor() {
+export function LiveFloorPage() {
   const { me, revision } = useApp();
   const zones = useData("zones/summary/", revision),
     readers = useData("readers/", revision),
@@ -47,7 +47,7 @@ export function Floor() {
         title="Live floor"
         text="Where every tagged asset is right now. A tag moves when a reader in another zone sees it."
       />
-      <ErrorBox error={zones.error || readers.error || feed.error} />
+      <ErrorMessage error={zones.error || readers.error || feed.error} />
       {focus && (
         <div className="track-banner" role="status">
           {tracked ? (
@@ -90,7 +90,7 @@ export function Floor() {
                       {a.tag_id.replace(/^TAG-0*/, "#")}
                     </button>
                   ))}
-                  {!zone.assets.length && <Empty>No assets here.</Empty>}
+                  {!zone.assets.length && <EmptyState>No assets here.</EmptyState>}
                 </div>
               </section>
               {i < board.length - 1 && (
@@ -129,7 +129,7 @@ export function Floor() {
               <small>{timeAgo(m.timestamp)}</small>
             </div>
           ))}
-          {!moves.length && <Empty>No movements yet.</Empty>}
+          {!moves.length && <EmptyState>No movements yet.</EmptyState>}
         </section>
         <div className="floor-side">
           {showSim && (

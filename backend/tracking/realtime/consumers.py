@@ -4,8 +4,8 @@ from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from rest_framework.authtoken.models import Token
 
-from .authentication import cookie_from_headers, token_expired
-from .permissions import codes, zone_ids
+from tracking.api.authentication import cookie_from_headers, token_expired
+from tracking.api.permissions import codes, zone_ids
 
 
 @database_sync_to_async

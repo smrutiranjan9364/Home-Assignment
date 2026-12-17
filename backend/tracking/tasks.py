@@ -7,7 +7,7 @@ from celery import shared_task
 from django.conf import settings
 from django.utils import timezone
 
-from .models import Movement, Report
+from tracking.models import Movement, Report
 
 
 def safe_cell(value):

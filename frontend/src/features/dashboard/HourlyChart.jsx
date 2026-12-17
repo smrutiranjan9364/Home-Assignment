@@ -1,5 +1,5 @@
-import { useData } from "../hooks";
-import { ErrorBox } from "./ErrorBox";
+import { useData } from "../../hooks/index";
+import { ErrorMessage } from "../../components/ErrorMessage";
 
 export const ZONE_COLORS = [
   "#4f7fe8",
@@ -12,7 +12,7 @@ export const hourLabel = (iso) =>
   `${String(new Date(iso).getHours()).padStart(2, "0")}:00`;
 export function HourlyChart({ revision }) {
   const { data, error } = useData("zones/hourly/", revision);
-  if (error) return <ErrorBox error={error} />;
+  if (error) return <ErrorMessage error={error} />;
   if (!data) return null;
   const hours = data.hours,
     totals = hours.map((_, i) =>

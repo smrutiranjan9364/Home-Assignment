@@ -1,16 +1,16 @@
-import { useApp } from "../context";
+import { useApp } from "../../context/AppContext";
 import { useState } from "react";
-import { useData } from "../hooks";
-import { api, items } from "../api";
-import { PageHeading } from "../components/PageHeading";
+import { useData } from "../../hooks/index";
+import { api, items } from "../../api/client";
+import { PageHeading } from "../../components/PageHeading";
 import { Plus, ShieldCheck } from "lucide-react";
-import { ErrorBox } from "../components/ErrorBox";
-import { Badge } from "../components/Badge";
-import { Pagination } from "../components/Pagination";
-import { Modal } from "../components/Modal";
-import { Form } from "../components/Form";
+import { ErrorMessage } from "../../components/ErrorMessage";
+import { Badge } from "../../components/Badge";
+import { Pagination } from "../../components/Pagination";
+import { Modal } from "../../components/Modal";
+import { Form } from "../../components/Form";
 
-export function Roles() {
+export function RolesPage() {
   const { revision, refresh, toast } = useApp();
   const [page, setPage] = useState(1),
     result = useData(`roles/?page=${page}`, revision),
@@ -58,7 +58,7 @@ export function Roles() {
           Create role
         </button>
       </PageHeading>
-      <ErrorBox error={result.error || catalog.error} />
+      <ErrorMessage error={result.error || catalog.error} />
       <div className="role-grid">
         {items(result.data).map((r) => (
           <section className="panel role-card" key={r.id}>
@@ -131,7 +131,7 @@ export function Roles() {
                 </label>
               ))}
             </fieldset>
-            <ErrorBox error={error} />
+            <ErrorMessage error={error} />
             <div className="form-actions">
               <button className="button primary" disabled={busy}>
                 Save role

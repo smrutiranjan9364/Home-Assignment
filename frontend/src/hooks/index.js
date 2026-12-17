@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { api } from "./api";
+import { api } from "../api/client";
 
 export function useData(path, revision = 0) {
   const [data, setData] = useState(null),

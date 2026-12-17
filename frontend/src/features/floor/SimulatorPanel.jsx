@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useApp } from "../context";
-import { api, items } from "../api";
+import { useApp } from "../../context/AppContext";
+import { api, items } from "../../api/client";
 import { Play, Send, TriangleAlert } from "lucide-react";
-import { ErrorBox } from "./ErrorBox";
+import { ErrorMessage } from "../../components/ErrorMessage";
 
 const FAULTS = [
   ["bad_rssi", "Bad signal strength (RSSI 999)"],
@@ -73,7 +73,7 @@ export function SimulatorPanel({ readers, zones, tags, focus, setFocus }) {
         </div>
         <Play size={20} />
       </div>
-      <ErrorBox error={error} />
+      <ErrorMessage error={error} />
       <form className="sim-form" onSubmit={scan}>
         <label>
           Tag ID

@@ -1,11 +1,11 @@
-import { useApp } from "../context";
+import { useApp } from "../../context/AppContext";
 import { useState } from "react";
-import { api } from "../api";
-import { Brand } from "../components/Brand";
-import { Form } from "../components/Form";
-import { ErrorBox } from "../components/ErrorBox";
+import { api } from "../../api/client";
+import { Brand } from "../../components/Brand";
+import { Form } from "../../components/Form";
+import { ErrorMessage } from "../../components/ErrorMessage";
 
-export function PasswordReset() {
+export function PasswordResetPage() {
   const { reloadMe } = useApp();
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -57,7 +57,7 @@ export function PasswordReset() {
             required
           />
         </label>
-        <ErrorBox error={error} />
+        <ErrorMessage error={error} />
         <button className="button primary" disabled={busy}>
           Update password
         </button>

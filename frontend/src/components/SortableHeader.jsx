@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 
-export function SortTh({ label, field, sort, setSort, setPage }) {
+export function SortableHeader({ label, field, sort, setSort, setPage }) {
   const active = sort.field === field,
     dir = active ? sort.dir : null;
   return (

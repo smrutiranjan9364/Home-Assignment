@@ -4,8 +4,8 @@ from django.db import transaction
 from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
 
-from ..permissions import audit
-from ..services import notify
+from tracking.api.permissions import audit
+from tracking.services.notifications import notify
 
 
 class AuditedViewSet(viewsets.ModelViewSet):

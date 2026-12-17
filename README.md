@@ -2,7 +2,7 @@
 
 A local-development RFID asset tracker built with Django, Django REST Framework, Django Channels, React, PostgreSQL, Redis, Celery, and MQTT.
 
-This implementation follows the attached assignment’s product requirements. A production-style stack (Nginx in front of Daphne) is provided in `compose.prod.yaml`; see [Production deployment](#production-deployment) and the [Live demo](#live-demo) section.
+This implementation follows the attached assignment’s product requirements. A production-style stack (Nginx in front of Daphne) is provided in `backend/compose.prod.yaml`; see [Production deployment](#production-deployment) and the [Live demo](#live-demo) section.
 
 ## Start locally
 
@@ -10,7 +10,7 @@ Prerequisites: Docker Desktop with its engine running, Docker Compose, and Pytho
 
 ```sh
 python3 backend/scripts/init_env.py
-docker compose up --build
+docker compose -f backend/compose.yaml up --build
 ```
 
 Open **http://localhost:5173**. The initialization service applies migrations and seeds the demo before starting the application. First startup downloads dependencies and container images.
@@ -29,16 +29,16 @@ All five seeded accounts initially use the `DEMO_PASSWORD` value in your local `
 
 ```sh
 # Stop local services; keep the database.
-docker compose down
+docker compose -f backend/compose.yaml down
 
 # Follow RFID processing.
-docker compose logs -f consumer simulator
+docker compose -f backend/compose.yaml logs -f consumer simulator
 
 # Run the backend tests against the Compose PostgreSQL service.
-docker compose exec backend python manage.py test tracking
+docker compose -f backend/compose.yaml exec backend python manage.py test tracking
 
 # Generate a report immediately; downloads are available on Reports.
-docker compose exec backend python manage.py shell -c 'from tracking.tasks import daily_report; daily_report.delay()'
+docker compose -f backend/compose.yaml exec backend python manage.py shell -c 'from tracking.tasks import daily_report; daily_report.delay()'
 ```
 
 Ports: frontend 5173, backend 8000, PostgreSQL 5432, Redis 6379, MQTT 1883. All published ports bind to `127.0.0.1`. If a port is occupied, change its host-side mapping in `compose.yaml`. The development MQTT broker permits anonymous connections inside this local stack.
@@ -46,13 +46,32 @@ Ports: frontend 5173, backend 8000, PostgreSQL 5432, Redis 6379, MQTT 1883. All 
 ## Repository layout
 
 ```
-backend/    Django API, Celery, MQTT consumer; its own .env / .env.example, Dockerfile, requirements.txt,
-            pyproject.toml (ruff), scripts/ (init_env.py, local.py), simulator/, infra/ (Mosquitto), sample-assets.csv
-frontend/   React + Vite app; its own .env / .env.example, Dockerfile(s), nginx.conf, package.json, Playwright tests
-compose.yaml, compose.prod.yaml, render.yaml, Dockerfile.render, infra/render/   deployment glue that spans both
+backend/
+  config/            Django project: settings, root URLs, ASGI, Celery
+  tracking/          the app
+    api/             REST layer: views/, serializers, permissions, authentication, pagination, urls
+    realtime/        WebSocket consumers
+    services/        business logic: ingestion, notifications, labels, runtime_settings
+    management/      mqtt_consumer and seed_demo commands
+    migrations/  models.py  tasks.py (Celery)
+    tests/           test_api, test_security, test_realtime, test_domain, ...
+  simulator/         virtual readers (reader_simulator.py) and a scan CLI (simulator_cli.py)
+  scripts/           init_env.py (create .env files), run_with_env.py
+  infra/             Mosquitto configs and the Render single-container setup
+  sample_data/  docs/  Dockerfile  compose.yaml  compose.prod.yaml  Dockerfile.render
+  .env.example  requirements.txt  requirements-dev.txt  pyproject.toml  Makefile  .editorconfig
+frontend/
+  src/
+    app: App.jsx, main.jsx
+    features/        one folder per feature: assets, auth, dashboard, floor, readers, roles, users, audit, reports, alerts
+    components/      shared UI (Modal, EmptyState, StatCard, Pagination, ...)
+    api/  context/  hooks/  lib/  styles/
+  e2e/               Playwright browser tests
+  public/  .env.example  Dockerfile  Dockerfile.prod  nginx.conf  vite.config.js  package.json
+README.md  render.yaml  .github/   (must stay at the root for GitHub and Render)
 ```
 
-Backend views live in `backend/tracking/views/` (auth, assets, zones, access, monitoring, simulator).
+`cd backend && make help` lists the common commands (setup, run, test, lint, ...).
 
 ## Develop without app containers
 
@@ -62,35 +81,35 @@ Use Python 3.12+ and Node 22.12+ (the assignment permits Python 3.11+, but this 
 
 ```sh
 python3 backend/scripts/init_env.py
-docker compose up -d db redis mqtt
+docker compose -f backend/compose.yaml up -d db redis mqtt
 python3 -m venv backend/.venv
 backend/.venv/bin/pip install -r backend/requirements.txt
 npm ci --prefix frontend
-python3 backend/scripts/local.py .venv/bin/python manage.py migrate
-python3 backend/scripts/local.py .venv/bin/python manage.py seed_demo
+python3 backend/scripts/run_with_env.py .venv/bin/python manage.py migrate
+python3 backend/scripts/run_with_env.py .venv/bin/python manage.py seed_demo
 ```
 
 Run each process in its own terminal from the repository root:
 
 ```sh
-python3 backend/scripts/local.py .venv/bin/python manage.py runserver 127.0.0.1:8000
+python3 backend/scripts/run_with_env.py .venv/bin/python manage.py runserver 127.0.0.1:8000
 npm run dev --prefix frontend -- --host 127.0.0.1
-python3 backend/scripts/local.py .venv/bin/python manage.py mqtt_consumer
-python3 backend/scripts/local.py .venv/bin/python simulator/simulator.py
-python3 backend/scripts/local.py .venv/bin/celery -A config worker --loglevel=info --concurrency=1 --pool=solo
-python3 backend/scripts/local.py .venv/bin/celery -A config beat --loglevel=info --schedule=/tmp/trackpoint-celerybeat
+python3 backend/scripts/run_with_env.py .venv/bin/python manage.py mqtt_consumer
+python3 backend/scripts/run_with_env.py .venv/bin/python simulator/reader_simulator.py
+python3 backend/scripts/run_with_env.py .venv/bin/celery -A config worker --loglevel=info --concurrency=1 --pool=solo
+python3 backend/scripts/run_with_env.py .venv/bin/celery -A config beat --loglevel=info --schedule=/tmp/trackpoint-celerybeat
 ```
 
-`local.py` reads `backend/.env` and preserves explicitly supplied environment overrides. It does not execute its contents as shell code. Use unquoted `KEY=value` entries.
+`run_with_env.py` reads `backend/.env` and preserves explicitly supplied environment overrides. It does not execute its contents as shell code. Use unquoted `KEY=value` entries.
 
 ### Lightweight UI development
 
 When Docker is unavailable, SQLite and an in-process channel layer can run the UI and API locally:
 
 ```sh
-DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true python3 backend/scripts/local.py .venv/bin/python manage.py migrate
-DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true python3 backend/scripts/local.py .venv/bin/python manage.py seed_demo
-DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true python3 backend/scripts/local.py .venv/bin/python manage.py runserver 127.0.0.1:8000
+DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true python3 backend/scripts/run_with_env.py .venv/bin/python manage.py migrate
+DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true python3 backend/scripts/run_with_env.py .venv/bin/python manage.py seed_demo
+DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true python3 backend/scripts/run_with_env.py .venv/bin/python manage.py runserver 127.0.0.1:8000
 npm run dev --prefix frontend -- --host 127.0.0.1
 ```
 
@@ -105,17 +124,17 @@ API_PROXY=http://127.0.0.1:18000 WS_PROXY=ws://127.0.0.1:18000 npm run dev --pre
 ## Demo controls: live floor, simulator, rejected scans
 
 - **Live floor** (sidebar): the three zones side by side with every tag. Tags that moved in the last 20 s pulse green; click a tag to follow it. A feed lists recent movements (`GET /api/zones/recent/`, zone-scoped).
-- **Reader simulator** (Live floor, admins, when `SIMULATOR_CONTROLS=true`): choose a tag, a reader (= location) and a signal strength, then *Send scan*, or *Walk through zones* (Stores → Shop Floor → Dispatch). It publishes to the real MQTT broker (`POST /api/simulator/scan/`), so the normal consumer, deduplication and WebSocket path handle it. *Send invalid scan* sends a deliberately broken message instead. The flag is on in `compose.yaml` and `render.yaml` and **off by default** elsewhere.
+- **Reader simulator** (Live floor, admins, when `SIMULATOR_CONTROLS=true`): choose a tag, a reader (= location) and a signal strength, then *Send scan*, or *Walk through zones* (Stores → Shop Floor → Dispatch). It publishes to the real MQTT broker (`POST /api/simulator/scan/`), so the normal consumer, deduplication and WebSocket path handle it. *Send invalid scan* sends a deliberately broken message instead. The flag is on in `backend/compose.yaml` and `render.yaml` and **off by default** elsewhere.
 - **Rejected scans** (Live floor and Readers & zones, `infrastructure.manage`): every message the consumer refuses (bad RSSI, unknown tag or reader, topic mismatch, future/old/timezone-less timestamp, malformed JSON) is stored with its reason (last 500 kept) and listed with its raw payload. Rejected messages are never applied to assets.
 - **Alert bell**: the header's top-right corner shows the unseen-asset count and links to Alerts; a toast announces new alerts.
 
 The same controls exist on the command line (broker on localhost):
 
 ```sh
-python3 backend/simulator/control.py move TAG-0007 RDR-DISPATCH   # one tag, one reader
-python3 backend/simulator/control.py walk TAG-0007                # Stores -> Shop Floor -> Dispatch
-python3 backend/simulator/control.py invalid all --tag TAG-0007   # every kind of bad message
-python3 backend/simulator/control.py burst 200                    # load
+python3 backend/simulator/simulator_cli.py move TAG-0007 RDR-DISPATCH   # one tag, one reader
+python3 backend/simulator/simulator_cli.py walk TAG-0007                # Stores -> Shop Floor -> Dispatch
+python3 backend/simulator/simulator_cli.py invalid all --tag TAG-0007   # every kind of bad message
+python3 backend/simulator/simulator_cli.py burst 200                    # load
 ```
 
 ## Architecture
@@ -142,15 +161,15 @@ flowchart LR
 Directory guide:
 
 - `backend/tracking/models.py`: assets, scans, movements, permissions, roles, profiles, audit records, and reports.
-- `backend/tracking/services.py`: transactional deduplication, movement detection, heartbeats, and notifications.
-- `backend/tracking/permissions.py`: action permissions, scope helpers, and denied-request audit handling.
-- `backend/tracking/views.py` and `serializers.py`: REST actions and input validation.
-- `backend/tracking/consumers.py`: token authentication and scoped WebSocket subscriptions.
+- `backend/tracking/services/`: `ingestion.py` (transactional deduplication, movement detection, heartbeats, rejected scans) and `notifications.py` (live refresh signals).
+- `backend/tracking/api/permissions.py`: action permissions, scope helpers, and denied-request audit handling.
+- `backend/tracking/api/views/` and `api/serializers.py`: REST actions and input validation.
+- `backend/tracking/realtime/consumers.py`: token authentication and scoped WebSocket subscriptions.
 - `backend/tracking/tasks.py`: CSV generation and the daily Celery task.
-- `frontend/src/main.jsx`: navigation and the React application screens; `api.js`: authenticated requests; `styles.css`: responsive layout.
-- `backend/simulator/simulator.py`: three moving virtual readers with duplicate scans and configurable failure.
-- `backend/tracking/tests.py`: domain, API, authorization, and WebSocket regression tests.
-- `frontend/tests/workflows.spec.js`: browser workflow tests.
+- `frontend/src/App.jsx`: navigation and routing; `features/*`: one folder per screen; `api/client.js`: authenticated requests; `styles/main.css`: responsive layout.
+- `backend/simulator/reader_simulator.py`: three moving virtual readers with duplicate scans and configurable failure.
+- `backend/tracking/tests/`: domain, API, authorization, and WebSocket regression tests.
+- `frontend/e2e/workflows.spec.js`: browser workflow tests.
 
 ## Behavior and decisions
 
@@ -180,11 +199,11 @@ Audit entries capture actor, action, target, time, client IP, and before/after v
 
 ### Imports, reports, and local configuration
 
-CSV imports are atomic and limited to 1,000 rows / 2 MB. Required headers: `name,tag_id,category`. Optional headers: `assigned_to,current_zone`. Zone values are numeric IDs shown under Readers & zones. See `backend/sample-assets.csv` for an example; the IDs assume a fresh seed. Duplicate tags or invalid rows reject the whole import and return a row number.
+CSV imports are atomic and limited to 1,000 rows / 2 MB. Required headers: `name,tag_id,category`. Optional headers: `assigned_to,current_zone`. Zone values are numeric IDs shown under Readers & zones. See `backend/sample_data/assets.csv` for an example; the IDs assume a fresh seed. Duplicate tags or invalid rows reject the whole import and return a row number.
 
 Celery Beat queues yesterday’s report at 00:05 UTC. The worker creates a CSV artifact under `backend/reports/` and records its availability. Downloads regenerate the requested date from currently authorized rows instead of serving the all-zone file, so role changes cannot expose another zone’s historical data. Reports are not immutable snapshots: later asset edits/deletions affect generated downloads. CSV cells beginning with spreadsheet formula characters are escaped.
 
-The development stack uses Django’s Channels-aware dev server and Vite proxying; production uses `compose.prod.yaml` (below).
+The development stack uses Django’s Channels-aware dev server and Vite proxying; production uses `backend/compose.prod.yaml` (below).
 
 ## Live demo
 
@@ -205,14 +224,14 @@ The simulator runs continuously on the hosted stack, so the dashboard updates li
 
 ## Production deployment
 
-`compose.prod.yaml` runs the same services as production would: **Nginx → Daphne (ASGI)**, Celery worker/beat, MQTT consumer, simulator, PostgreSQL, Redis, Mosquitto. The React app is built once and served by Nginx, which proxies `/api/` and `/ws/` (WebSocket upgrade) to Daphne. It is isolated from the dev stack and from any other Docker project: its own project name (`trackpoint-prod`), network and volumes, **one** published port (`WEB_PORT`, default 8080), no published database/Redis/MQTT ports, and no source bind mounts.
+`backend/compose.prod.yaml` runs the same services as production would: **Nginx → Daphne (ASGI)**, Celery worker/beat, MQTT consumer, simulator, PostgreSQL, Redis, Mosquitto. The React app is built once and served by Nginx, which proxies `/api/` and `/ws/` (WebSocket upgrade) to Daphne. It is isolated from the dev stack and from any other Docker project: its own project name (`trackpoint-prod`), network and volumes, **one** published port (`WEB_PORT`, default 8080), no published database/Redis/MQTT ports, and no source bind mounts.
 
 ```sh
 python3 backend/scripts/init_env.py           # once; then edit backend/.env for production (see below)
-docker compose -f compose.prod.yaml up --build -d
+docker compose -f backend/compose.prod.yaml up --build -d
 # open http://localhost:8080
-docker compose -f compose.prod.yaml down        # keep data
-docker compose -f compose.prod.yaml down -v     # also delete this stack's volumes
+docker compose -f backend/compose.prod.yaml down        # keep data
+docker compose -f backend/compose.prod.yaml down -v     # also delete this stack's volumes
 ```
 
 Set in `backend/.env` for a public deployment: `DJANGO_DEBUG=false`, `ALLOWED_HOSTS=<your-domain>,backend`, `CSRF_TRUSTED_ORIGINS=https://<your-domain>`, `CORS_ALLOWED_ORIGINS=https://<your-domain>`, strong `DJANGO_SECRET_KEY`/`POSTGRES_PASSWORD`/`DEMO_PASSWORD`. HTTPS is terminated by the platform or a VPS front layer (Caddy/certbot, Render, Railway, Fly); Nginx forwards `X-Forwarded-Proto` and Django trusts it, so cookies and CSRF behave correctly. WebSockets verify the `Origin` against `ALLOWED_HOSTS`.
@@ -221,7 +240,7 @@ Verified locally: Nginx serves the SPA, the API returns 401 without a token and 
 
 ## Deploy on Render (free tier)
 
-`render.yaml` is a Render Blueprint and `Dockerfile.render` builds one container that runs **Nginx, Daphne, Mosquitto (loopback only), the MQTT consumer, the simulator, Celery worker and beat** under supervisord. Postgres and Redis (Key Value) are Render's free managed services. Render terminates HTTPS, so the live URL is `https://trackpoint-xxxx.onrender.com`.
+`render.yaml` is a Render Blueprint and `backend/Dockerfile.render` builds one container that runs **Nginx, Daphne, Mosquitto (loopback only), the MQTT consumer, the simulator, Celery worker and beat** under supervisord. Postgres and Redis (Key Value) are Render's free managed services. Render terminates HTTPS, so the live URL is `https://trackpoint-xxxx.onrender.com`.
 
 1. Push this repository to GitHub.
 2. Render dashboard → **New → Blueprint** → select the repo → Render reads `render.yaml`.
@@ -229,9 +248,9 @@ Verified locally: Nginx serves the SPA, the API returns 401 without a token and 
 4. Apply. The first build takes several minutes; on start the container runs migrations and `seed_demo`.
 5. Open the service URL and sign in as `superadmin`. Put the URL and password into the [Live demo](#live-demo) table.
 
-Notes: the free web service sleeps after ~15 minutes without traffic, which also pauses the simulator. Before a review, open the URL (or point a free uptime monitor such as UptimeRobot at it every 5 minutes) so the dashboard is moving. The free Postgres instance expires after Render's free-tier period, so create the database close to the review date. Everything shares one container, which keeps it within the free tier but is not how you would scale it; `compose.prod.yaml` is the multi-container layout.
+Notes: the free web service sleeps after ~15 minutes without traffic, which also pauses the simulator. Before a review, open the URL (or point a free uptime monitor such as UptimeRobot at it every 5 minutes) so the dashboard is moving. The free Postgres instance expires after Render's free-tier period, so create the database close to the review date. Everything shares one container, which keeps it within the free tier but is not how you would scale it; `backend/compose.prod.yaml` is the multi-container layout.
 
-Verified locally by building `Dockerfile.render` and running it against throwaway Postgres and Redis containers: login, WebSocket refresh frames through Nginx, readers online and scans stored.
+Verified locally by building `backend/Dockerfile.render` and running it against throwaway Postgres and Redis containers: login, WebSocket refresh frames through Nginx, readers online and scans stored.
 
 ## Security hardening
 
@@ -249,9 +268,9 @@ Verified locally by building `Dockerfile.render` and running it against throwawa
 
 ## Known limitations
 
-- TLS certificates come from the host platform or a front proxy (Caddy/certbot); `compose.prod.yaml` itself serves plain HTTP.
+- TLS certificates come from the host platform or a front proxy (Caddy/certbot); `backend/compose.prod.yaml` itself serves plain HTTP.
 - The MQTT broker allows anonymous clients (it is only reachable inside the Compose network); a public broker would need credentials/TLS.
-- `compose.prod.yaml` seeds demo accounts that share `DEMO_PASSWORD`; change them before exposing real data.
+- `backend/compose.prod.yaml` seeds demo accounts that share `DEMO_PASSWORD`; change them before exposing real data.
 - Reports are generated as CSV only (no Excel) and stored on a single Docker volume; there is no object storage or retention policy.
 - Reader health and unseen alerts are computed at read time; there is no push notification (email/SMS) for alerts.
 - The simulator is the only data source; no real reader hardware or vendor protocol is integrated.
@@ -302,17 +321,17 @@ Use `active=all` when retrieving inactive assets or their history. Updating an a
 
 1. Sign in as `superadmin`. The overview shows three zones, 50 assets, reader health, and unseen alerts.
 2. Let the simulator run. Open an asset to inspect RFID movements; use manual check-in to demonstrate the actor audit trail.
-3. Import `backend/sample-assets.csv`. Edit an asset and deactivate it; its history remains available with the inactive filter.
+3. Import `backend/sample_data/assets.csv`. Edit an asset and deactivate it; its history remains available with the inactive filter.
 4. Sign in as `manager` and `operator` in separate browser sessions. They see Stores and Shop Floor respectively. Try an administrator URL as `viewer` to see access denied.
 5. Create a custom role, tick permissions, assign it to a new user, and complete that user’s required first-login password change.
 6. Stop a single reader while the others keep sending:
 
    ```sh
-   docker compose stop simulator
-   docker compose run --rm simulator python -u simulator.py --disable RDR-DISPATCH --disable-after 35
+   docker compose -f backend/compose.yaml stop simulator
+   docker compose -f backend/compose.yaml run --rm simulator python -u reader_simulator.py --disable RDR-DISPATCH --disable-after 35
    ```
 
-   Dispatch stops at 35 seconds and becomes offline 90 seconds after its last heartbeat. Other readers stay active. Stop this temporary simulator with Ctrl+C, then restore normal simulation with `docker compose start simulator`.
+   Dispatch stops at 35 seconds and becomes offline 90 seconds after its last heartbeat. Other readers stay active. Stop this temporary simulator with Ctrl+C, then restore normal simulation with `docker compose -f backend/compose.yaml start simulator`.
 
 7. Download today’s movement report. Generate a daily background report with the command above and check Scheduled reports.
 
@@ -333,4 +352,4 @@ npm test --prefix frontend
 
 The implementation was verified with 60 backend tests on SQLite and PostgreSQL, seven Chrome browser workflows (including cookie-session and threshold checks) (including a 390-pixel mobile viewport), Django system/migration checks, and a Vite build. Frontend dependency audit reported zero vulnerabilities at verification time.
 
-The full Docker Compose stack (dev `compose.yaml` and `compose.prod.yaml`) was run with real Postgres, Redis, Mosquitto, Celery and the simulator, in isolated Compose projects that did not touch other containers. The app is deployed on Render (see Live demo) and was checked there with all five roles, WebSocket updates and live simulator data. QR labels (`GET /api/assets/{id}/label/`), the hourly movement chart (`GET /api/zones/hourly/`) and a GitHub Actions CI workflow (`.github/workflows/ci.yml`, backend tests on SQLite plus frontend build) are included. The screen recording and submission email are still to be done by the author.
+The full Docker Compose stack (dev `backend/compose.yaml` and `backend/compose.prod.yaml`) was run with real Postgres, Redis, Mosquitto, Celery and the simulator, in isolated Compose projects that did not touch other containers. The app is deployed on Render (see Live demo) and was checked there with all five roles, WebSocket updates and live simulator data. QR labels (`GET /api/assets/{id}/label/`), the hourly movement chart (`GET /api/zones/hourly/`) and a GitHub Actions CI workflow (`.github/workflows/ci.yml`, backend tests on SQLite plus frontend build) are included. The screen recording and submission email are still to be done by the author.

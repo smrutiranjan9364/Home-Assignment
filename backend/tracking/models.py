@@ -2,7 +2,7 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
 
-from .config import unseen_seconds
+from tracking.services.runtime_settings import unseen_seconds
 
 
 class Zone(models.Model):

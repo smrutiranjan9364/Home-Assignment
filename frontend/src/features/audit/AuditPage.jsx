@@ -1,14 +1,14 @@
-import { useApp } from "../context";
+import { useApp } from "../../context/AppContext";
 import { useState } from "react";
-import { useData, usePageSize } from "../hooks";
-import { PageHeading } from "../components/PageHeading";
-import { ErrorBox } from "../components/ErrorBox";
-import { items } from "../api";
-import { dateTime } from "../utils";
-import { Empty } from "../components/Empty";
-import { Pagination } from "../components/Pagination";
+import { useData, usePageSize } from "../../hooks/index";
+import { PageHeading } from "../../components/PageHeading";
+import { ErrorMessage } from "../../components/ErrorMessage";
+import { items } from "../../api/client";
+import { dateTime } from "../../lib/utils";
+import { EmptyState } from "../../components/EmptyState";
+import { Pagination } from "../../components/Pagination";
 
-export function Audit() {
+export function AuditPage() {
   const { revision } = useApp();
   const [page, setPage] = useState(1),
     [action, setAction] = useState(""),
@@ -45,7 +45,7 @@ export function Audit() {
             }}
           />
         </div>
-        <ErrorBox error={result.error} />
+        <ErrorMessage error={result.error} />
         <div className="table-scroll">
           <table>
             <thead>
@@ -86,7 +86,7 @@ export function Audit() {
           </table>
         </div>
         {!items(result.data).length && (
-          <Empty>No matching audit entries.</Empty>
+          <EmptyState>No matching audit entries.</EmptyState>
         )}
         <Pagination data={result.data} page={page} setPage={setPage} />
       </div>

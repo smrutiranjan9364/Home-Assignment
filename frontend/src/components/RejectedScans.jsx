@@ -1,10 +1,10 @@
-import { useApp } from "../context";
-import { useData } from "../hooks";
-import { timeAgo } from "../api";
+import { useApp } from "../context/AppContext";
+import { useData } from "../hooks/index";
+import { timeAgo } from "../api/client";
 import { ShieldAlert } from "lucide-react";
 import { Badge } from "./Badge";
-import { Empty } from "./Empty";
-import { ErrorBox } from "./ErrorBox";
+import { EmptyState } from "./EmptyState";
+import { ErrorMessage } from "./ErrorMessage";
 
 /* Messages the pipeline refused. Admin-only: the list is plant-wide, not zone-scoped. */
 export function RejectedScans() {
@@ -22,7 +22,7 @@ export function RejectedScans() {
         </div>
         <ShieldAlert size={20} />
       </div>
-      <ErrorBox error={rows.error} />
+      <ErrorMessage error={rows.error} />
       {rows.data?.length ? (
         <div className="rejected-list">
           {rows.data.map((r) => (
@@ -39,7 +39,7 @@ export function RejectedScans() {
           ))}
         </div>
       ) : (
-        !rows.loading && <Empty>No rejected scans.</Empty>
+        !rows.loading && <EmptyState>No rejected scans.</EmptyState>
       )}
     </section>
   );

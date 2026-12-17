@@ -1,4 +1,4 @@
-export function Stat({ title, value, icon: Icon, note, green, amber }) {
+export function StatCard({ title, value, icon: Icon, note, green, amber }) {
   return (
     <div className={`stat ${amber ? "stat-warning" : ""}`}>
       <div>

@@ -8,7 +8,7 @@ from channels.routing import ProtocolTypeRouter, URLRouter
 from channels.security.websocket import AllowedHostsOriginValidator
 from django.urls import path
 
-from tracking.consumers import DashboardConsumer
+from tracking.realtime.consumers import DashboardConsumer
 
 application = ProtocolTypeRouter(
     {

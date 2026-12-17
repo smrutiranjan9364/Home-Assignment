@@ -1,4 +1,4 @@
-import { PAGE_SIZES, usePageSize } from "../hooks";
+import { PAGE_SIZES, usePageSize } from "../hooks/index";
 import {
   ChevronLeft,
   ChevronRight,

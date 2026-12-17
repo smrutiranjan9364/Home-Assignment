@@ -9,7 +9,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.core.management.base import BaseCommand
 from django.db import close_old_connections
 
-from tracking.services import ingest_heartbeat, ingest_scan, record_rejection
+from tracking.services.ingestion import ingest_heartbeat, ingest_scan, record_rejection
 
 logger = logging.getLogger(__name__)
 

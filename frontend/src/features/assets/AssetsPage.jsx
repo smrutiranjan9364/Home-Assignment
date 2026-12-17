@@ -1,21 +1,21 @@
-import { useApp } from "../context";
+import { useApp } from "../../context/AppContext";
 import { useState } from "react";
-import { useData, usePageSize } from "../hooks";
-import { can } from "../utils";
-import { PageHeading } from "../components/PageHeading";
+import { useData, usePageSize } from "../../hooks/index";
+import { can } from "../../lib/utils";
+import { PageHeading } from "../../components/PageHeading";
 import { ArrowUpRight, MapPin, Plus, Search, Upload } from "lucide-react";
-import { ErrorBox } from "../components/ErrorBox";
-import { SortTh } from "../components/SortTh";
-import { items, timeAgo } from "../api";
+import { ErrorMessage } from "../../components/ErrorMessage";
+import { SortableHeader } from "../../components/SortableHeader";
+import { items, timeAgo } from "../../api/client";
 import { Link } from "react-router-dom";
-import { AssetIcon } from "../components/AssetIcon";
-import { Badge } from "../components/Badge";
-import { Empty } from "../components/Empty";
-import { Pagination } from "../components/Pagination";
-import { AssetForm } from "../components/AssetForm";
-import { ImportForm } from "../components/ImportForm";
+import { AssetIcon } from "../../components/AssetIcon";
+import { Badge } from "../../components/Badge";
+import { EmptyState } from "../../components/EmptyState";
+import { Pagination } from "../../components/Pagination";
+import { AssetForm } from "./AssetForm";
+import { ImportForm } from "./ImportForm";
 
-export function Assets() {
+export function AssetsPage() {
   const { me, revision } = useApp();
   const params = new URLSearchParams(location.search);
   const [search, setSearch] = useState(""),
@@ -113,20 +113,20 @@ export function Assets() {
             <option value="all">All statuses</option>
           </select>
         </div>
-        <ErrorBox error={error} />
+        <ErrorMessage error={error} />
         <div className="table-scroll">
           <table>
             <thead>
               <tr>
-                <SortTh label="Asset / tag ID" field="name" {...sortProps} />
-                <SortTh label="Category" field="category" {...sortProps} />
-                <SortTh label="Location" field="zone" {...sortProps} />
-                <SortTh
+                <SortableHeader label="Asset / tag ID" field="name" {...sortProps} />
+                <SortableHeader label="Category" field="category" {...sortProps} />
+                <SortableHeader label="Location" field="zone" {...sortProps} />
+                <SortableHeader
                   label="Assigned to"
                   field="assigned_to"
                   {...sortProps}
                 />
-                <SortTh label="Last seen" field="last_seen" {...sortProps} />
+                <SortableHeader label="Last seen" field="last_seen" {...sortProps} />
                 <th>Status</th>
                 <th />
               </tr>
@@ -170,9 +170,9 @@ export function Assets() {
           </table>
         </div>
         {!items(data).length && (
-          <Empty>
+          <EmptyState>
             {loading ? "Loading assets…" : "No assets match your filters."}
-          </Empty>
+          </EmptyState>
         )}
         <Pagination data={data} page={page} setPage={setPage} />
       </div>

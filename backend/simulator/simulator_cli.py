@@ -2,11 +2,11 @@
 
 Examples (broker on localhost:1883, i.e. `docker compose up` is running):
 
-    python simulator/control.py move TAG-0007 RDR-DISPATCH
-    python simulator/control.py walk TAG-0007                  # Stores -> Shop Floor -> Dispatch
-    python simulator/control.py invalid bad_rssi --tag TAG-0007
-    python simulator/control.py invalid all
-    python simulator/control.py burst 200                      # 200 scans over many tags, for load
+    python simulator/simulator_cli.py move TAG-0007 RDR-DISPATCH
+    python simulator/simulator_cli.py walk TAG-0007                  # Stores -> Shop Floor -> Dispatch
+    python simulator/simulator_cli.py invalid bad_rssi --tag TAG-0007
+    python simulator/simulator_cli.py invalid all
+    python simulator/simulator_cli.py burst 200                      # 200 scans over many tags, for load
 
 Each message goes through the real MQTT broker and ingestion pipeline, same as the automatic simulator.
 """

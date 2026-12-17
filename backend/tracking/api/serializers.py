@@ -3,8 +3,8 @@ import re
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
-from .models import Asset, AuditLog, Movement, Permission, Reader, Report, Role, Zone
-from .permissions import zone_ids
+from tracking.api.permissions import zone_ids
+from tracking.models import Asset, AuditLog, Movement, Permission, Reader, Report, Role, Zone
 
 
 class ZoneSerializer(serializers.ModelSerializer):

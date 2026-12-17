@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 // Load frontend/.env (DEMO_PASSWORD etc.); variables already in the environment win.
 if (existsSync('.env')) process.loadEnvFile('.env');
 export default defineConfig({
-  testDir: './tests',
+  testDir: './e2e',
   workers: 1,
   use: {
     baseURL: 'http://127.0.0.1:5173',

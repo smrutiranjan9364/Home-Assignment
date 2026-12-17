@@ -1,14 +1,14 @@
-import { useApp } from "../context";
-import { can } from "../utils";
-import { Empty } from "./Empty";
+import { useApp } from "../context/AppContext";
+import { can } from "../lib/utils";
+import { EmptyState } from "./EmptyState";
 
-export function Guard({ permission, children }) {
+export function RouteGuard({ permission, children }) {
   const { me } = useApp();
   return can(me, permission) ? (
     children
   ) : (
-    <Empty>
+    <EmptyState>
       Access denied. Your role does not have permission to view this page.
-    </Empty>
+    </EmptyState>
   );
 }

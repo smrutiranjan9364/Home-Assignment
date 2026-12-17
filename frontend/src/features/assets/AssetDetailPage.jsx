@@ -1,19 +1,19 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useApp } from "../context";
-import { useData, usePageSize } from "../hooks";
+import { useApp } from "../../context/AppContext";
+import { useData, usePageSize } from "../../hooks/index";
 import { useState } from "react";
-import { api, items } from "../api";
-import { ErrorBox } from "../components/ErrorBox";
-import { Empty } from "../components/Empty";
+import { api, items } from "../../api/client";
+import { ErrorMessage } from "../../components/ErrorMessage";
+import { EmptyState } from "../../components/EmptyState";
 import { ArrowRight, ChevronLeft, Download, MapPin } from "lucide-react";
-import { PageHeading } from "../components/PageHeading";
-import { can, dateTime } from "../utils";
-import { Badge } from "../components/Badge";
-import { Form } from "../components/Form";
-import { Pagination } from "../components/Pagination";
-import { AssetForm } from "../components/AssetForm";
+import { PageHeading } from "../../components/PageHeading";
+import { can, dateTime } from "../../lib/utils";
+import { Badge } from "../../components/Badge";
+import { Form } from "../../components/Form";
+import { Pagination } from "../../components/Pagination";
+import { AssetForm } from "./AssetForm";
 
-export function AssetDetail() {
+export function AssetDetailPage() {
   const { id } = useParams(),
     navigate = useNavigate();
   const { me, revision, refresh, toast } = useApp();
@@ -44,12 +44,12 @@ export function AssetDetail() {
   if (!a)
     return (
       <>
-        <ErrorBox error={asset.error} />
-        <Empty>
+        <ErrorMessage error={asset.error} />
+        <EmptyState>
           {asset.loading
             ? "Loading asset…"
             : "Asset unavailable or outside your scope."}
-        </Empty>
+        </EmptyState>
       </>
     );
   return (
@@ -101,7 +101,7 @@ export function AssetDetail() {
           </button>
         )}
       </PageHeading>
-      <ErrorBox error={error || asset.error || history.error} />
+      <ErrorMessage error={error || asset.error || history.error} />
       <div className="detail-grid">
         <section className="panel">
           <h2>Current location</h2>
@@ -173,7 +173,7 @@ export function AssetDetail() {
             ))}
           </div>
           {!items(history.data).length && (
-            <Empty>No visible movements recorded yet.</Empty>
+            <EmptyState>No visible movements recorded yet.</EmptyState>
           )}
           <Pagination data={history.data} page={page} setPage={setPage} />
         </section>

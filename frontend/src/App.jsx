@@ -16,25 +16,25 @@ import {
 } from "lucide-react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "./api";
-import { can } from "./utils";
+import { api } from "./api/client";
+import { can } from "./lib/utils";
 import { Brand } from "./components/Brand";
-import { Login } from "./pages/Login";
-import { Context } from "./context";
-import { PasswordReset } from "./pages/PasswordReset";
+import { LoginPage } from "./features/auth/LoginPage";
+import { Context } from "./context/AppContext";
+import { PasswordResetPage } from "./features/auth/PasswordResetPage";
 import { Badge } from "./components/Badge";
-import { Guard } from "./components/Guard";
-import { Overview } from "./pages/Overview";
-import { Floor } from "./pages/Floor";
-import { Assets } from "./pages/Assets";
-import { AssetDetail } from "./pages/AssetDetail";
-import { Readers } from "./pages/Readers";
-import { Alerts } from "./pages/Alerts";
-import { Reports } from "./pages/Reports";
-import { Team } from "./pages/Team";
-import { Roles } from "./pages/Roles";
-import { Audit } from "./pages/Audit";
-import { Empty } from "./components/Empty";
+import { RouteGuard } from "./components/RouteGuard";
+import { DashboardPage } from "./features/dashboard/DashboardPage";
+import { LiveFloorPage } from "./features/floor/LiveFloorPage";
+import { AssetsPage } from "./features/assets/AssetsPage";
+import { AssetDetailPage } from "./features/assets/AssetDetailPage";
+import { ReadersPage } from "./features/readers/ReadersPage";
+import { AlertsPage } from "./features/alerts/AlertsPage";
+import { ReportsPage } from "./features/reports/ReportsPage";
+import { TeamMembersPage } from "./features/users/TeamMembersPage";
+import { RolesPage } from "./features/roles/RolesPage";
+import { AuditPage } from "./features/audit/AuditPage";
+import { EmptyState } from "./components/EmptyState";
 
 export const navigation = [
   ["/", "Overview", LayoutDashboard, "dashboard.view"],
@@ -160,12 +160,12 @@ export function App() {
         <p>Opening your workspace…</p>
       </div>
     );
-  if (!me) return <Login onLogin={reloadMe} />;
+  if (!me) return <LoginPage onLogin={reloadMe} />;
   const value = { me, refresh, revision, toast: setToast, reloadMe };
   if (me.must_reset_password)
     return (
       <Context.Provider value={value}>
-        <PasswordReset />
+        <PasswordResetPage />
       </Context.Provider>
     );
   return (
@@ -323,89 +323,89 @@ export function App() {
               <Route
                 path="/"
                 element={
-                  <Guard permission="dashboard.view">
-                    <Overview />
-                  </Guard>
+                  <RouteGuard permission="dashboard.view">
+                    <DashboardPage />
+                  </RouteGuard>
                 }
               />
               <Route
                 path="/floor"
                 element={
-                  <Guard permission="dashboard.view">
-                    <Floor />
-                  </Guard>
+                  <RouteGuard permission="dashboard.view">
+                    <LiveFloorPage />
+                  </RouteGuard>
                 }
               />
               <Route
                 path="/assets"
                 element={
-                  <Guard permission="asset.view">
-                    <Assets />
-                  </Guard>
+                  <RouteGuard permission="asset.view">
+                    <AssetsPage />
+                  </RouteGuard>
                 }
               />
               <Route
                 path="/assets/:id"
                 element={
-                  <Guard permission="asset.view">
-                    <AssetDetail />
-                  </Guard>
+                  <RouteGuard permission="asset.view">
+                    <AssetDetailPage />
+                  </RouteGuard>
                 }
               />
               <Route
                 path="/readers"
                 element={
-                  <Guard permission="dashboard.view">
-                    <Readers />
-                  </Guard>
+                  <RouteGuard permission="dashboard.view">
+                    <ReadersPage />
+                  </RouteGuard>
                 }
               />
               <Route
                 path="/alerts"
                 element={
-                  <Guard permission="asset.view">
-                    <Alerts />
-                  </Guard>
+                  <RouteGuard permission="asset.view">
+                    <AlertsPage />
+                  </RouteGuard>
                 }
               />
               <Route
                 path="/reports"
                 element={
-                  <Guard permission="report.download">
-                    <Reports />
-                  </Guard>
+                  <RouteGuard permission="report.download">
+                    <ReportsPage />
+                  </RouteGuard>
                 }
               />
               <Route
                 path="/users"
                 element={
-                  <Guard permission="user.manage">
-                    <Team />
-                  </Guard>
+                  <RouteGuard permission="user.manage">
+                    <TeamMembersPage />
+                  </RouteGuard>
                 }
               />
               <Route
                 path="/roles"
                 element={
-                  <Guard permission="role.manage">
-                    <Roles />
-                  </Guard>
+                  <RouteGuard permission="role.manage">
+                    <RolesPage />
+                  </RouteGuard>
                 }
               />
               <Route
                 path="/audit"
                 element={
-                  <Guard permission="audit.view">
-                    <Audit />
-                  </Guard>
+                  <RouteGuard permission="audit.view">
+                    <AuditPage />
+                  </RouteGuard>
                 }
               />
               <Route
                 path="*"
                 element={
-                  <Empty>
+                  <EmptyState>
                     Page not found. <Link to="/">Return to overview</Link>.
-                  </Empty>
+                  </EmptyState>
                 }
               />
             </Routes>

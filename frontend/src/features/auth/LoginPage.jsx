@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { api } from "../api";
-import { Brand } from "../components/Brand";
+import { api } from "../../api/client";
+import { Brand } from "../../components/Brand";
 import { ArrowRight, LockKeyhole, Radio } from "lucide-react";
-import { Form } from "../components/Form";
-import { Badge } from "../components/Badge";
-import { ErrorBox } from "../components/ErrorBox";
+import { Form } from "../../components/Form";
+import { Badge } from "../../components/Badge";
+import { ErrorMessage } from "../../components/ErrorMessage";
 
-export function Login({ onLogin }) {
+export function LoginPage({ onLogin }) {
   const [username, setUsername] = useState(""),
     [password, setPassword] = useState(""),
     [error, setError] = useState(""),
@@ -94,7 +94,7 @@ export function Login({ onLogin }) {
               onChange={(e) => setPassword(e.target.value)}
             />
           </label>
-          <ErrorBox error={error} />
+          <ErrorMessage error={error} />
           <button className="button primary full" disabled={busy}>
             {busy ? "Signing in…" : "Sign in to workspace"}
             <ArrowRight size={18} />

@@ -1,9 +1,9 @@
-import { useApp } from "../context";
-import { useData } from "../hooks";
+import { useApp } from "../../context/AppContext";
+import { useData } from "../../hooks/index";
 import { useEffect, useState } from "react";
-import { can } from "../utils";
-import { api } from "../api";
-import { ErrorBox } from "./ErrorBox";
+import { can } from "../../lib/utils";
+import { api } from "../../api/client";
+import { ErrorMessage } from "../../components/ErrorMessage";
 
 export function UnseenSetting() {
   const { me, revision, toast } = useApp();
@@ -40,7 +40,7 @@ export function UnseenSetting() {
         An asset becomes "unseen" after this many minutes without a scan
         (default {Math.round(result.data.default_unseen_seconds / 60)}).
       </p>
-      <ErrorBox error={error} />
+      <ErrorMessage error={error} />
       <form onSubmit={save} className="inline-form" noValidate>
         <label>
           Minutes

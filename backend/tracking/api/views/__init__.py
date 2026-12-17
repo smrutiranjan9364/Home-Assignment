@@ -1,11 +1,11 @@
 """HTTP API views, grouped by area. Re-exported so `tracking.views.X` keeps working."""
 
-from .access import RoleViewSet, UserViewSet
-from .assets import AssetViewSet
-from .auth import LoginView, LogoutView, MeView, SettingsView
-from .monitoring import AuditViewSet, RejectedScanViewSet, ReportViewSet
-from .simulator import SimulatorView
-from .zones import ReaderViewSet, ZoneViewSet
+from tracking.api.views.assets import AssetViewSet
+from tracking.api.views.audit_reports import AuditViewSet, RejectedScanViewSet, ReportViewSet
+from tracking.api.views.auth import LoginView, LogoutView, MeView, SettingsView
+from tracking.api.views.simulator import SimulatorView
+from tracking.api.views.users_roles import RoleViewSet, UserViewSet
+from tracking.api.views.zones import ReaderViewSet, ZoneViewSet
 
 __all__ = [
     "AssetViewSet",

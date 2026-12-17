@@ -1,18 +1,18 @@
-import { useApp } from "../context";
-import { useData } from "../hooks";
+import { useApp } from "../../context/AppContext";
+import { useData } from "../../hooks/index";
 import { useState } from "react";
-import { api, items } from "../api";
-import { PageHeading } from "../components/PageHeading";
-import { can, dateTime } from "../utils";
+import { api, items } from "../../api/client";
+import { PageHeading } from "../../components/PageHeading";
+import { can, dateTime } from "../../lib/utils";
 import { Boxes, MapPin, Plus, Wifi, WifiOff } from "lucide-react";
-import { ErrorBox } from "../components/ErrorBox";
-import { UnseenSetting } from "../components/UnseenSetting";
-import { RejectedScans } from "../components/RejectedScans";
-import { Badge } from "../components/Badge";
-import { Modal } from "../components/Modal";
-import { Form } from "../components/Form";
+import { ErrorMessage } from "../../components/ErrorMessage";
+import { UnseenSetting } from "./UnseenSetting";
+import { RejectedScans } from "../../components/RejectedScans";
+import { Badge } from "../../components/Badge";
+import { Modal } from "../../components/Modal";
+import { Form } from "../../components/Form";
 
-export function Readers() {
+export function ReadersPage() {
   const { me, revision, refresh, toast, reloadMe } = useApp();
   const readers = useData("readers/", revision),
     zones = useData("zones/", revision);
@@ -61,7 +61,7 @@ export function Readers() {
           </>
         )}
       </PageHeading>
-      <ErrorBox error={readers.error || zones.error} />
+      <ErrorMessage error={readers.error || zones.error} />
       <UnseenSetting />
       <div className="zone-grid">
         {items(readers.data).map((r) => (
@@ -165,7 +165,7 @@ export function Readers() {
                 </label>
               </>
             )}
-            <ErrorBox error={error} />
+            <ErrorMessage error={error} />
             <div className="form-actions">
               <button className="button primary" disabled={busy}>
                 Save

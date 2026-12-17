@@ -12,19 +12,19 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from ..config import unseen_seconds
-from ..models import (
+from tracking.api.permissions import audit, scoped_assets, scoped_movements, zone_ids
+from tracking.api.serializers import (
+    AssetSerializer,
+    MovementSerializer,
+)
+from tracking.api.views.base import AuditedViewSet
+from tracking.models import (
     Asset,
     Movement,
     Zone,
 )
-from ..permissions import audit, scoped_assets, scoped_movements, zone_ids
-from ..serializers import (
-    AssetSerializer,
-    MovementSerializer,
-)
-from ..services import notify
-from .base import AuditedViewSet
+from tracking.services.notifications import notify
+from tracking.services.runtime_settings import unseen_seconds
 
 
 class AssetViewSet(AuditedViewSet):
@@ -122,7 +122,7 @@ class AssetViewSet(AuditedViewSet):
 
     @action(detail=True, methods=["get"])
     def label(self, request, pk=None):
-        from ..labels import label_pdf
+        from tracking.services.labels import label_pdf
 
         asset = self.get_object()
         response = HttpResponse(label_pdf(asset), content_type="application/pdf")

@@ -1,4 +1,4 @@
-"""Load the local .env and run a command, e.g. (from backend/) python scripts/local.py .venv/bin/python manage.py check."""
+"""Load the local .env and run a command, e.g. (from backend/) python scripts/run_with_env.py .venv/bin/python manage.py check."""
 
 import os
 import subprocess

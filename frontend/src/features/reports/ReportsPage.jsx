@@ -1,16 +1,16 @@
-import { useApp } from "../context";
+import { useApp } from "../../context/AppContext";
 import { useState } from "react";
-import { useData, usePageSize } from "../hooks";
-import { PageHeading } from "../components/PageHeading";
-import { ErrorBox } from "../components/ErrorBox";
+import { useData, usePageSize } from "../../hooks/index";
+import { PageHeading } from "../../components/PageHeading";
+import { ErrorMessage } from "../../components/ErrorMessage";
 import { Download, FileDown } from "lucide-react";
-import { Form } from "../components/Form";
-import { items } from "../api";
-import { dateTime } from "../utils";
-import { Empty } from "../components/Empty";
-import { Pagination } from "../components/Pagination";
+import { Form } from "../../components/Form";
+import { items } from "../../api/client";
+import { dateTime } from "../../lib/utils";
+import { EmptyState } from "../../components/EmptyState";
+import { Pagination } from "../../components/Pagination";
 
-export function Reports() {
+export function ReportsPage() {
   const { revision } = useApp();
   const [day, setDay] = useState(new Date().toISOString().slice(0, 10)),
     [error, setError] = useState(""),
@@ -45,7 +45,7 @@ export function Reports() {
         title="The story of every move."
         text="Daily CSV reports, filtered to the zones you’re allowed to see. Dates use UTC."
       />
-      <ErrorBox error={error || result.error} />
+      <ErrorMessage error={error || result.error} />
       <div className="panel report-banner">
         <span className="report-icon">
           <FileDown size={36} />
@@ -96,9 +96,9 @@ export function Reports() {
           </div>
         ))}
         {!items(result.data).length && (
-          <Empty>
+          <EmptyState>
             No scheduled reports yet. You can download any day above.
-          </Empty>
+          </EmptyState>
         )}
         <Pagination data={result.data} page={page} setPage={setPage} />
       </div>

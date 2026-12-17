@@ -4,7 +4,8 @@ services:
     name: trackpoint
     runtime: docker
     plan: free
-    dockerfilePath: ./Dockerfile.render
+    dockerfilePath: ./backend/Dockerfile.render
+    dockerContext: ./
     healthCheckPath: /
     envVars:
       - key: DJANGO_SECRET_KEY

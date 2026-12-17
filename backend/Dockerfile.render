@@ -15,9 +15,9 @@ WORKDIR /app
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ /app/
-COPY backend/simulator/simulator.py /app/simulator.py
+COPY backend/simulator/reader_simulator.py /app/reader_simulator.py
 COPY --from=web /app/dist /usr/share/nginx/html
-COPY infra/render/ /opt/render/
+COPY backend/infra/render/ /opt/render/
 RUN chmod +x /opt/render/start.sh
 ENV MQTT_HOST=127.0.0.1 DJANGO_DEBUG=false
 CMD ["/opt/render/start.sh"]

@@ -13,17 +13,22 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from ..authentication import clear_session_cookie, set_session_cookie
-from ..config import MAX_UNSEEN, MIN_UNSEEN, set_unseen_seconds, unseen_seconds
-from ..models import (
+from tracking.api.authentication import clear_session_cookie, set_session_cookie
+from tracking.api.permissions import audit, codes
+from tracking.api.serializers import (
+    ZoneSerializer,
+)
+from tracking.models import (
     Profile,
     Zone,
 )
-from ..permissions import audit, codes
-from ..serializers import (
-    ZoneSerializer,
+from tracking.services.notifications import notify
+from tracking.services.runtime_settings import (
+    MAX_UNSEEN,
+    MIN_UNSEEN,
+    set_unseen_seconds,
+    unseen_seconds,
 )
-from ..services import notify
 
 
 def password_check(value, user=None):

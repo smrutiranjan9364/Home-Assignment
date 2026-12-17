@@ -1,17 +1,17 @@
-import { useApp } from "../context";
+import { useApp } from "../../context/AppContext";
 import { useState } from "react";
-import { useData, usePageSize } from "../hooks";
-import { api, items, timeAgo } from "../api";
-import { PageHeading } from "../components/PageHeading";
-import { ErrorBox } from "../components/ErrorBox";
+import { useData, usePageSize } from "../../hooks/index";
+import { api, items, timeAgo } from "../../api/client";
+import { PageHeading } from "../../components/PageHeading";
+import { ErrorMessage } from "../../components/ErrorMessage";
 import { Bell } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Badge } from "../components/Badge";
-import { can } from "../utils";
-import { Empty } from "../components/Empty";
-import { Pagination } from "../components/Pagination";
+import { Badge } from "../../components/Badge";
+import { can } from "../../lib/utils";
+import { EmptyState } from "../../components/EmptyState";
+import { Pagination } from "../../components/Pagination";
 
-export function Alerts() {
+export function AlertsPage() {
   const { me, revision, refresh, toast } = useApp();
   const [page, setPage] = useState(1),
     [error, setError] = useState(""),
@@ -39,7 +39,7 @@ export function Alerts() {
         title="Nothing out of sight."
         text="Assets that haven’t been detected within the configured unseen threshold."
       />
-      <ErrorBox error={result.error || error} />
+      <ErrorMessage error={result.error || error} />
       <div className="panel">
         {items(result.data).map((a) => (
           <div className="alert-row" key={a.id}>
@@ -71,11 +71,11 @@ export function Alerts() {
           </div>
         ))}
         {!items(result.data).length && (
-          <Empty>
+          <EmptyState>
             {result.loading
               ? "Loading alerts…"
               : "All clear. No unseen assets."}
-          </Empty>
+          </EmptyState>
         )}
         <Pagination data={result.data} page={page} setPage={setPage} />
       </div>

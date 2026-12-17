@@ -1,8 +1,8 @@
-import { useApp } from "../context";
+import { useApp } from "../../context/AppContext";
 import { useState } from "react";
-import { useData, usePageSize } from "../hooks";
-import { api, items } from "../api";
-import { PageHeading } from "../components/PageHeading";
+import { useData, usePageSize } from "../../hooks/index";
+import { api, items } from "../../api/client";
+import { PageHeading } from "../../components/PageHeading";
 import {
   KeyRound,
   LockKeyhole,
@@ -13,15 +13,15 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { ErrorBox } from "../components/ErrorBox";
-import { Stat } from "../components/Stat";
-import { Empty } from "../components/Empty";
-import { Pagination } from "../components/Pagination";
-import { Modal } from "../components/Modal";
-import { Form } from "../components/Form";
-import { can } from "../utils";
+import { ErrorMessage } from "../../components/ErrorMessage";
+import { StatCard } from "../../components/StatCard";
+import { EmptyState } from "../../components/EmptyState";
+import { Pagination } from "../../components/Pagination";
+import { Modal } from "../../components/Modal";
+import { Form } from "../../components/Form";
+import { can } from "../../lib/utils";
 
-export function Team() {
+export function TeamMembersPage() {
   const { me, revision, refresh, toast } = useApp();
   const [page, setPage] = useState(1),
     [size] = usePageSize(),
@@ -88,29 +88,29 @@ export function Team() {
           Add member
         </button>
       </PageHeading>
-      <ErrorBox error={result.error || roles.error || (!modal && error)} />
+      <ErrorMessage error={result.error || roles.error || (!modal && error)} />
       <div className="stats">
-        <Stat
+        <StatCard
           title="Team members"
           value={stats.data?.total ?? "—"}
           icon={Users}
           note="Accounts in this workspace"
         />
-        <Stat
+        <StatCard
           title="Active"
           value={stats.data?.active ?? "—"}
           icon={UserCheck}
           note="Able to sign in"
           green
         />
-        <Stat
+        <StatCard
           title="Locked"
           value={stats.data?.locked ?? "—"}
           icon={LockKeyhole}
           note="After 5 failed sign-ins"
           amber={!!stats.data?.locked}
         />
-        <Stat
+        <StatCard
           title="Password reset"
           value={stats.data?.reset ?? "—"}
           icon={KeyRound}
@@ -294,11 +294,11 @@ export function Team() {
           </table>
         </div>
         {!items(result.data).length && (
-          <Empty>
+          <EmptyState>
             {result.loading
               ? "Loading members…"
               : "No members match your filters."}
-          </Empty>
+          </EmptyState>
         )}
         <Pagination data={result.data} page={page} setPage={setPage} />
       </div>
@@ -395,7 +395,7 @@ export function Team() {
                 Account active
               </label>
             )}
-            <ErrorBox error={error} />
+            <ErrorMessage error={error} />
             <div className="form-actions">
               <button className="button primary" disabled={busy}>
                 Save member

@@ -1,7 +1,7 @@
-import { useApp } from "../context";
-import { useData } from "../hooks";
-import { items, timeAgo } from "../api";
-import { PageHeading } from "../components/PageHeading";
+import { useApp } from "../../context/AppContext";
+import { useData } from "../../hooks/index";
+import { items, timeAgo } from "../../api/client";
+import { PageHeading } from "../../components/PageHeading";
 import {
   Activity,
   ArrowRight,
@@ -15,16 +15,16 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
-import { can } from "../utils";
+import { can } from "../../lib/utils";
 import { Link } from "react-router-dom";
-import { ErrorBox } from "../components/ErrorBox";
-import { Stat } from "../components/Stat";
-import { Badge } from "../components/Badge";
-import { AssetIcon } from "../components/AssetIcon";
-import { Empty } from "../components/Empty";
-import { HourlyChart } from "../components/HourlyChart";
+import { ErrorMessage } from "../../components/ErrorMessage";
+import { StatCard } from "../../components/StatCard";
+import { Badge } from "../../components/Badge";
+import { AssetIcon } from "../../components/AssetIcon";
+import { EmptyState } from "../../components/EmptyState";
+import { HourlyChart } from "./HourlyChart";
 
-export function Overview() {
+export function DashboardPage() {
   const { me, revision, refresh } = useApp();
   const zones = useData("zones/summary/", revision),
     readers = useData("readers/", revision),
@@ -51,21 +51,21 @@ export function Overview() {
           </Link>
         )}
       </PageHeading>
-      <ErrorBox error={zones.error || readers.error || alerts.error} />
+      <ErrorMessage error={zones.error || readers.error || alerts.error} />
       <div className="stats">
-        <Stat
+        <StatCard
           title="Assets on the floor"
           value={zones.loading && !zones.data ? "—" : total}
           icon={Package}
           note="Across your visible zones"
         />
-        <Stat
+        <StatCard
           title="Active zones"
           value={board.length}
           icon={Boxes}
           note="Connected work areas"
         />
-        <Stat
+        <StatCard
           title="Readers online"
           value={`${online}/${devices.length}`}
           icon={Radio}
@@ -76,7 +76,7 @@ export function Overview() {
           }
           green={online === devices.length && devices.length > 0}
         />
-        <Stat
+        <StatCard
           title="Needs attention"
           value={alerts.data?.count ?? "—"}
           icon={Bell}
@@ -137,7 +137,7 @@ export function Overview() {
                   )}
                 </Link>
               ))}
-              {!zone.assets.length && <Empty>No assets in this zone.</Empty>}
+              {!zone.assets.length && <EmptyState>No assets in this zone.</EmptyState>}
             </div>
             <Link className="zone-footer" to={`/assets?zone=${zone.id}`}>
               {zone.count > 4
@@ -174,7 +174,7 @@ export function Overview() {
               </Badge>
             </div>
           ))}
-          {!devices.length && <Empty>No readers available.</Empty>}
+          {!devices.length && <EmptyState>No readers available.</EmptyState>}
         </section>
         <section className="panel attention-panel">
           <div className="panel-heading">
@@ -205,7 +205,7 @@ export function Overview() {
               </Link>
             ))}
           {!items(alerts.data).length && (
-            <Empty>All clear. No unseen asset alerts.</Empty>
+            <EmptyState>All clear. No unseen asset alerts.</EmptyState>
           )}
           <Link className="text-link panel-link" to="/alerts">
             View alerts

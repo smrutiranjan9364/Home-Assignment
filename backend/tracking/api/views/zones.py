@@ -8,19 +8,19 @@ from django.utils import timezone
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from ..models import (
+from tracking.api.permissions import scoped_movements, zone_ids
+from tracking.api.serializers import (
+    AssetSerializer,
+    ReaderSerializer,
+    ZoneSerializer,
+)
+from tracking.api.views.base import AuditedViewSet
+from tracking.models import (
     Asset,
     Movement,
     Reader,
     Zone,
 )
-from ..permissions import scoped_movements, zone_ids
-from ..serializers import (
-    AssetSerializer,
-    ReaderSerializer,
-    ZoneSerializer,
-)
-from .base import AuditedViewSet
 
 
 class ZoneViewSet(AuditedViewSet):

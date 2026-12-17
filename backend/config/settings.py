@@ -87,11 +87,11 @@ TRUSTED_PROXIES = int(os.getenv("TRUSTED_PROXIES", "0"))
 TOKEN_TTL_HOURS = float(os.getenv("TOKEN_TTL_HOURS", "12"))
 LOCKOUT_SECONDS = int(os.getenv("LOCKOUT_SECONDS", "900"))
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["tracking.authentication.ExpiringTokenAuthentication"],
-    "DEFAULT_PERMISSION_CLASSES": ["tracking.permissions.ActionPermission"],
-    "DEFAULT_PAGINATION_CLASS": "tracking.pagination.FlexPagination",
+    "DEFAULT_AUTHENTICATION_CLASSES": ["tracking.api.authentication.ExpiringTokenAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["tracking.api.permissions.ActionPermission"],
+    "DEFAULT_PAGINATION_CLASS": "tracking.api.pagination.FlexPagination",
     "PAGE_SIZE": 10,
-    "EXCEPTION_HANDLER": "tracking.permissions.exception_handler",
+    "EXCEPTION_HANDLER": "tracking.api.permissions.exception_handler",
     "NUM_PROXIES": TRUSTED_PROXIES,
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",

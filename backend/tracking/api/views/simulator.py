@@ -9,11 +9,11 @@ from rest_framework.exceptions import APIException, NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ..models import (
+from tracking.api.permissions import audit
+from tracking.models import (
     Asset,
     Reader,
 )
-from ..permissions import audit
 
 SIM_FAULTS = {
     "bad_rssi": "RSSI outside -150..0",

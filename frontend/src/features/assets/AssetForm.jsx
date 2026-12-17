@@ -1,9 +1,9 @@
-import { useApp } from "../context";
+import { useApp } from "../../context/AppContext";
 import { useState } from "react";
-import { api } from "../api";
-import { Modal } from "./Modal";
-import { Form } from "./Form";
-import { ErrorBox } from "./ErrorBox";
+import { api } from "../../api/client";
+import { Modal } from "../../components/Modal";
+import { Form } from "../../components/Form";
+import { ErrorMessage } from "../../components/ErrorMessage";
 
 export function AssetForm({ asset, onClose }) {
   const { me, refresh, toast } = useApp();
@@ -112,7 +112,7 @@ export function AssetForm({ asset, onClose }) {
             </label>
           )}
         </div>
-        <ErrorBox error={error} />
+        <ErrorMessage error={error} />
         <div className="form-actions">
           <button type="button" className="button" onClick={onClose}>
             Cancel

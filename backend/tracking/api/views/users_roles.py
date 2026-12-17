@@ -9,20 +9,20 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from ..models import (
+from tracking.api.permissions import audit, codes
+from tracking.api.serializers import (
+    PermissionSerializer,
+    RoleSerializer,
+    UserSerializer,
+)
+from tracking.api.views.auth import password_check
+from tracking.api.views.base import AuditedViewSet
+from tracking.models import (
     Permission,
     Profile,
     Role,
     Zone,
 )
-from ..permissions import audit, codes
-from ..serializers import (
-    PermissionSerializer,
-    RoleSerializer,
-    UserSerializer,
-)
-from .auth import password_check
-from .base import AuditedViewSet
 
 
 class RoleViewSet(AuditedViewSet):

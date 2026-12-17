@@ -14,7 +14,7 @@ _TTL = 0 if getattr(settings, "TESTING", False) else 5  # short cache: read once
 def unseen_seconds():
     value = cache.get("cfg:" + UNSEEN_KEY) if _TTL else None
     if value is None:
-        from .models import AppSetting
+        from tracking.models import AppSetting
 
         row = AppSetting.objects.filter(key=UNSEEN_KEY).first()
         value = int(row.value) if row else settings.UNSEEN_SECONDS
@@ -24,7 +24,7 @@ def unseen_seconds():
 
 
 def set_unseen_seconds(value):
-    from .models import AppSetting
+    from tracking.models import AppSetting
 
     AppSetting.objects.update_or_create(key=UNSEEN_KEY, defaults={"value": str(int(value))})
     cache.delete("cfg:" + UNSEEN_KEY)
