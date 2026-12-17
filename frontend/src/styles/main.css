@@ -2796,7 +2796,7 @@ td,
   background: #ecf8f1;
   border-color: #48a77a;
   color: #1f6b49;
-  animation: arrive 1.6s ease-out 3;
+  animation: arrive 1.2s ease-out infinite;
 }
 @keyframes arrive {
   0% {
@@ -2846,6 +2846,17 @@ td,
 .floor-side {
   display: grid;
   gap: 20px;
+  min-width: 0;
+}
+.floor-lower > * {
+  min-width: 0;
+}
+.sim-form input,
+.sim-form select,
+.sim-fault select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 .move-row {
   display: grid;

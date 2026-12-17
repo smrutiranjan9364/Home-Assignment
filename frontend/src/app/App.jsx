@@ -174,7 +174,7 @@ export function App() {
           </div>
           <nav>
             {(() => {
-              const visible = navigation.filter((n) => can(me, n[3])),
+              const visible = navigation.filter((n) => can(me, n[3]) && !n[4]),
                 firstAdmin = visible.find(
                   (n) => navigation.indexOf(n) >= ADMIN_FROM,
                 );

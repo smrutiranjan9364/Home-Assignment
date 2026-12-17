@@ -17,7 +17,7 @@ const FAULTS = [
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Stands in for a physical reader: publishes a real MQTT scan, which the normal pipeline then processes. */
-export function SimulatorPanel({ readers, zones, tags, focus, setFocus }) {
+export function SimulatorPanel({ readers, zones, focus, setFocus }) {
   const { toast } = useApp();
   const [reader, setReader] = useState(""),
     [rssi, setRssi] = useState(-50),
@@ -80,17 +80,12 @@ export function SimulatorPanel({ readers, zones, tags, focus, setFocus }) {
         <label>
           Tag ID
           <input
-            list="sim-tags"
+            placeholder="e.g. RFID-001, or click a tag on the board"
             value={focus}
             onChange={(e) => setFocus(e.target.value.trim())}
             required
             maxLength={80}
           />
-          <datalist id="sim-tags">
-            {tags.map((t) => (
-              <option key={t} value={t} />
-            ))}
-          </datalist>
         </label>
         <label>
           Reader (location)

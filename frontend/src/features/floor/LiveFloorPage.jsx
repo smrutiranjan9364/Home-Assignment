@@ -36,7 +36,6 @@ export function LiveFloorPage() {
         .map((m) => m.asset),
     ),
     all = board.flatMap((z) => z.assets.map((a) => ({ ...a, zone: z }))),
-    tags = all.map((a) => a.tag_id),
     tracked = all.find((a) => a.tag_id === focus);
   const showSim =
     can(me, "infrastructure.manage") && settings.data?.simulator_controls;
@@ -138,7 +137,6 @@ export function LiveFloorPage() {
             <SimulatorPanel
               readers={readers.data}
               zones={zones.data}
-              tags={tags}
               focus={focus}
               setFocus={setFocus}
             />
