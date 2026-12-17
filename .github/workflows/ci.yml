@@ -19,12 +19,17 @@ jobs:
       - run: python backend/manage.py check
       - name: Start a real MQTT broker for the integration test
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq mosquitto
-          sudo systemctl stop mosquitto || true
-          # -d changes directory before reading the config, so the path must be absolute.
-          mosquitto -d -c "$GITHUB_WORKSPACE/backend/infra/mosquitto.conf"
-          for i in $(seq 1 20); do (echo > /dev/tcp/127.0.0.1/1883) 2>/dev/null && exit 0; sleep 0.5; done
-          echo "MQTT broker did not start" >&2; exit 1
+          # Same image and config as the Compose stack (listener 1883, anonymous, loopback port only).
+          docker run -d --name mqtt -p 127.0.0.1:1883:1883 \
+            -v "$GITHUB_WORKSPACE/backend/infra/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" \
+            eclipse-mosquitto:2
+          for i in $(seq 1 30); do
+            (echo > /dev/tcp/127.0.0.1/1883) 2>/dev/null && echo "broker is up" && exit 0
+            sleep 1
+          done
+          echo "MQTT broker did not start; container log:" >&2
+          docker ps -a >&2; docker logs mqtt >&2
+          exit 1
       - run: python backend/manage.py test tracking
         env:
           MQTT_TEST_HOST: 127.0.0.1
