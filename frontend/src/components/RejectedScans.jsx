@@ -1,5 +1,5 @@
 import { useApp } from "../context/AppContext";
-import { useData } from "../hooks/index";
+import { useData } from "../hooks";
 import { timeAgo } from "../api/client";
 import { ShieldAlert } from "lucide-react";
 import { Badge } from "./Badge";
@@ -18,7 +18,9 @@ export function RejectedScans() {
             Rejected scans{" "}
             <span className="count">{rows.data?.length || 0}</span>
           </h2>
-          <p>Bad or unknown messages are refused and kept here, never applied</p>
+          <p>
+            Bad or unknown messages are refused and kept here, never applied
+          </p>
         </div>
         <ShieldAlert size={20} />
       </div>

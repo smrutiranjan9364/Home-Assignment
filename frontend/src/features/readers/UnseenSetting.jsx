@@ -1,5 +1,5 @@
 import { useApp } from "../../context/AppContext";
-import { useData } from "../../hooks/index";
+import { useData } from "../../hooks";
 import { useEffect, useState } from "react";
 import { can } from "../../lib/utils";
 import { api } from "../../api/client";

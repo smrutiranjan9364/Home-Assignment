@@ -1,5 +1,5 @@
 import { useApp } from "../../context/AppContext";
-import { useData } from "../../hooks/index";
+import { useData } from "../../hooks";
 import { items, timeAgo } from "../../api/client";
 import { PageHeading } from "../../components/PageHeading";
 import {
@@ -137,7 +137,9 @@ export function DashboardPage() {
                   )}
                 </Link>
               ))}
-              {!zone.assets.length && <EmptyState>No assets in this zone.</EmptyState>}
+              {!zone.assets.length && (
+                <EmptyState>No assets in this zone.</EmptyState>
+              )}
             </div>
             <Link className="zone-footer" to={`/assets?zone=${zone.id}`}>
               {zone.count > 4

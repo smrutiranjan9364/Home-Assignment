@@ -1,6 +1,6 @@
 import { useApp } from "../../context/AppContext";
 import { useState } from "react";
-import { useData, usePageSize } from "../../hooks/index";
+import { useData, usePageSize } from "../../hooks";
 import { PageHeading } from "../../components/PageHeading";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { items } from "../../api/client";

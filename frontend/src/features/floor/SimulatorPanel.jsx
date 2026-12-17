@@ -69,7 +69,9 @@ export function SimulatorPanel({ readers, zones, tags, focus, setFocus }) {
       <div className="panel-heading">
         <div>
           <h2>Reader simulator</h2>
-          <p>Acts as the RFID reader: sends tag ID, signal strength and place</p>
+          <p>
+            Acts as the RFID reader: sends tag ID, signal strength and place
+          </p>
         </div>
         <Play size={20} />
       </div>

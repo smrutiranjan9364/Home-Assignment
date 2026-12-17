@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../../context/AppContext";
-import { useData } from "../../hooks/index";
+import { useData } from "../../hooks";
 import { items, timeAgo } from "../../api/client";
 import { can } from "../../lib/utils";
 import { PageHeading } from "../../components/PageHeading";
@@ -90,7 +90,9 @@ export function LiveFloorPage() {
                       {a.tag_id.replace(/^TAG-0*/, "#")}
                     </button>
                   ))}
-                  {!zone.assets.length && <EmptyState>No assets here.</EmptyState>}
+                  {!zone.assets.length && (
+                    <EmptyState>No assets here.</EmptyState>
+                  )}
                 </div>
               </section>
               {i < board.length - 1 && (

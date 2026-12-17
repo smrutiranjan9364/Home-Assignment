@@ -1,6 +1,6 @@
 import { useApp } from "../../context/AppContext";
 import { useState } from "react";
-import { useData } from "../../hooks/index";
+import { useData } from "../../hooks";
 import { api, items } from "../../api/client";
 import { PageHeading } from "../../components/PageHeading";
 import { Plus, ShieldCheck } from "lucide-react";

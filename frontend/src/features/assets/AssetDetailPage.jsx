@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
-import { useData, usePageSize } from "../../hooks/index";
+import { useData, usePageSize } from "../../hooks";
 import { useState } from "react";
 import { api, items } from "../../api/client";
 import { ErrorMessage } from "../../components/ErrorMessage";

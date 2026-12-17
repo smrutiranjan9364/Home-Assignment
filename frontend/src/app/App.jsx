@@ -1,53 +1,35 @@
 import {
   Bell,
   Check,
-  FileDown,
-  LayoutDashboard,
-  Map as MapIcon,
   LogOut,
   Menu,
-  Package,
   PanelLeftClose,
   PanelLeftOpen,
-  Radio,
-  ScrollText,
   ShieldCheck,
-  Users,
 } from "lucide-react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "./api/client";
-import { can } from "./lib/utils";
-import { Brand } from "./components/Brand";
-import { LoginPage } from "./features/auth/LoginPage";
-import { Context } from "./context/AppContext";
-import { PasswordResetPage } from "./features/auth/PasswordResetPage";
-import { Badge } from "./components/Badge";
-import { RouteGuard } from "./components/RouteGuard";
-import { DashboardPage } from "./features/dashboard/DashboardPage";
-import { LiveFloorPage } from "./features/floor/LiveFloorPage";
-import { AssetsPage } from "./features/assets/AssetsPage";
-import { AssetDetailPage } from "./features/assets/AssetDetailPage";
-import { ReadersPage } from "./features/readers/ReadersPage";
-import { AlertsPage } from "./features/alerts/AlertsPage";
-import { ReportsPage } from "./features/reports/ReportsPage";
-import { TeamMembersPage } from "./features/users/TeamMembersPage";
-import { RolesPage } from "./features/roles/RolesPage";
-import { AuditPage } from "./features/audit/AuditPage";
-import { EmptyState } from "./components/EmptyState";
+import { api } from "../api/client";
+import { ADMIN_FROM, navigation } from "./navigation";
+import { can } from "../lib/utils";
+import { Brand } from "../components/Brand";
+import { LoginPage } from "../features/auth/LoginPage";
+import { Context } from "../context/AppContext";
+import { PasswordResetPage } from "../features/auth/PasswordResetPage";
+import { Badge } from "../components/Badge";
+import { RouteGuard } from "../components/RouteGuard";
+import { DashboardPage } from "../features/dashboard/DashboardPage";
+import { LiveFloorPage } from "../features/floor/LiveFloorPage";
+import { AssetsPage } from "../features/assets/AssetsPage";
+import { AssetDetailPage } from "../features/assets/AssetDetailPage";
+import { ReadersPage } from "../features/readers/ReadersPage";
+import { AlertsPage } from "../features/alerts/AlertsPage";
+import { ReportsPage } from "../features/reports/ReportsPage";
+import { TeamMembersPage } from "../features/users/TeamMembersPage";
+import { RolesPage } from "../features/roles/RolesPage";
+import { AuditPage } from "../features/audit/AuditPage";
+import { EmptyState } from "../components/EmptyState";
 
-export const navigation = [
-  ["/", "Overview", LayoutDashboard, "dashboard.view"],
-  ["/floor", "Live floor", MapIcon, "dashboard.view"],
-  ["/assets", "Assets", Package, "asset.view"],
-  ["/readers", "Readers & zones", Radio, "dashboard.view"],
-  ["/alerts", "Alerts", Bell, "asset.view"],
-  ["/reports", "Reports", FileDown, "report.download"],
-  ["/users", "Team members", Users, "user.manage"],
-  ["/roles", "Roles & permissions", ShieldCheck, "role.manage"],
-  ["/audit", "Audit log", ScrollText, "audit.view"],
-];
-export const ADMIN_FROM = 6;
 export function App() {
   const route = useLocation();
   const section =

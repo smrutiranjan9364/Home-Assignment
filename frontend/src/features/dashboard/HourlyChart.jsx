@@ -1,4 +1,4 @@
-import { useData } from "../../hooks/index";
+import { useData } from "../../hooks";
 import { ErrorMessage } from "../../components/ErrorMessage";
 
 export const ZONE_COLORS = [

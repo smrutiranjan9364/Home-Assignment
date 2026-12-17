@@ -62,7 +62,7 @@ backend/
   .env.example  requirements.txt  requirements-dev.txt  pyproject.toml  Makefile  .editorconfig
 frontend/
   src/
-    app: App.jsx, main.jsx
+    app/             App.jsx (shell and routing), navigation.js; main.jsx is the entry point
     features/        one folder per feature: assets, auth, dashboard, floor, readers, roles, users, audit, reports, alerts
     components/      shared UI (Modal, EmptyState, StatCard, Pagination, ...)
     api/  context/  hooks/  lib/  styles/
@@ -71,7 +71,7 @@ frontend/
 README.md  render.yaml  .github/   (must stay at the root for GitHub and Render)
 ```
 
-`cd backend && make help` lists the common commands (setup, run, test, lint, ...).
+Full review and rationale: `backend/docs/architecture-review.md`. `cd backend && make help` lists the common commands (setup, run, test, lint, ...).
 
 ## Develop without app containers
 
@@ -166,7 +166,7 @@ Directory guide:
 - `backend/tracking/api/views/` and `api/serializers.py`: REST actions and input validation.
 - `backend/tracking/realtime/consumers.py`: token authentication and scoped WebSocket subscriptions.
 - `backend/tracking/tasks.py`: CSV generation and the daily Celery task.
-- `frontend/src/App.jsx`: navigation and routing; `features/*`: one folder per screen; `api/client.js`: authenticated requests; `styles/main.css`: responsive layout.
+- `frontend/src/app/`: shell, navigation and routing; `features/*`: one folder per screen; `api/client.js`: authenticated requests; `styles/main.css`: responsive layout.
 - `backend/simulator/reader_simulator.py`: three moving virtual readers with duplicate scans and configurable failure.
 - `backend/tracking/tests/`: domain, API, authorization, and WebSocket regression tests.
 - `frontend/e2e/workflows.spec.js`: browser workflow tests.

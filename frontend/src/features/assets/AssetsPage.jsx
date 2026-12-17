@@ -1,6 +1,6 @@
 import { useApp } from "../../context/AppContext";
 import { useState } from "react";
-import { useData, usePageSize } from "../../hooks/index";
+import { useData, usePageSize } from "../../hooks";
 import { can } from "../../lib/utils";
 import { PageHeading } from "../../components/PageHeading";
 import { ArrowUpRight, MapPin, Plus, Search, Upload } from "lucide-react";
@@ -118,15 +118,27 @@ export function AssetsPage() {
           <table>
             <thead>
               <tr>
-                <SortableHeader label="Asset / tag ID" field="name" {...sortProps} />
-                <SortableHeader label="Category" field="category" {...sortProps} />
+                <SortableHeader
+                  label="Asset / tag ID"
+                  field="name"
+                  {...sortProps}
+                />
+                <SortableHeader
+                  label="Category"
+                  field="category"
+                  {...sortProps}
+                />
                 <SortableHeader label="Location" field="zone" {...sortProps} />
                 <SortableHeader
                   label="Assigned to"
                   field="assigned_to"
                   {...sortProps}
                 />
-                <SortableHeader label="Last seen" field="last_seen" {...sortProps} />
+                <SortableHeader
+                  label="Last seen"
+                  field="last_seen"
+                  {...sortProps}
+                />
                 <th>Status</th>
                 <th />
               </tr>
