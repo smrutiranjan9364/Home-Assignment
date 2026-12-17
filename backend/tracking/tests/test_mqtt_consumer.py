@@ -12,7 +12,7 @@ from django.utils import timezone
 from tracking.models import Asset, Movement, Reader, RejectedScan
 from tracking.services import mqtt_messages
 from tracking.services.mqtt_messages import build_client, mqtt_auth, process_message
-from tracking.tests.base import FixtureMixin
+from tracking.tests.base import MQTT_TEST_SECRET, MQTT_TEST_USER, FixtureMixin
 
 
 def scan_payload(reader="RDR-ASSEMBLY", tag="TAG-0001", seconds=0, **extra):
@@ -98,11 +98,11 @@ class ProcessMessageTests(FixtureMixin, TestCase):
     def test_no_credentials_means_no_auth(self):
         self.assertIsNone(mqtt_auth())
 
-    @override_settings(MQTT_USERNAME="trackpoint", MQTT_PASSWORD="s3cret")
+    @override_settings(MQTT_USERNAME=MQTT_TEST_USER, MQTT_PASSWORD=MQTT_TEST_SECRET)
     def test_credentials_are_passed_to_the_client(self):
-        self.assertEqual(mqtt_auth(), {"username": "trackpoint", "password": "s3cret"})
+        self.assertEqual(mqtt_auth(), {"username": MQTT_TEST_USER, "password": MQTT_TEST_SECRET})
         client = build_client()
-        self.assertEqual(client._username, b"trackpoint")
+        self.assertEqual(client._username, MQTT_TEST_USER.encode())
 
 
 @unittest.skipUnless(

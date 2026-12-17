@@ -1,6 +1,7 @@
 """Shared fixtures for the tracking test suite."""
 
 import io
+import secrets
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
@@ -16,6 +17,9 @@ from tracking.models import (
 from tracking.services.ingestion import ingest_scan
 
 PASSWORD = "Development-test-pass-934!"
+# Throwaway broker credentials, random per run, so no credential-looking literal lives in the repo.
+MQTT_TEST_USER = "u" + secrets.token_hex(4)
+MQTT_TEST_SECRET = secrets.token_hex(12)
 
 
 class FixtureMixin:

@@ -3,7 +3,7 @@ from unittest.mock import patch
 from django.test import TestCase, override_settings
 
 from tracking.services.ingestion import ingest_scan
-from tracking.tests.base import FixtureMixin
+from tracking.tests.base import MQTT_TEST_SECRET, MQTT_TEST_USER, FixtureMixin
 
 
 class SimulatorEndpointTests(FixtureMixin, TestCase):
@@ -84,7 +84,9 @@ class SimulatorBrokerAuthTests(FixtureMixin, TestCase):
     def setUp(self):
         self.seed()
 
-    @override_settings(SIMULATOR_CONTROLS=True, MQTT_USERNAME="trackpoint", MQTT_PASSWORD="s3cret")
+    @override_settings(
+        SIMULATOR_CONTROLS=True, MQTT_USERNAME=MQTT_TEST_USER, MQTT_PASSWORD=MQTT_TEST_SECRET
+    )
     def test_published_scan_carries_broker_credentials(self):
         client = self.client_for("superadmin")
         with patch("paho.mqtt.publish.single") as single:
@@ -95,5 +97,6 @@ class SimulatorBrokerAuthTests(FixtureMixin, TestCase):
             )
         self.assertEqual(res.status_code, 202)
         self.assertEqual(
-            single.call_args.kwargs["auth"], {"username": "trackpoint", "password": "s3cret"}
+            single.call_args.kwargs["auth"],
+            {"username": MQTT_TEST_USER, "password": MQTT_TEST_SECRET},
         )
