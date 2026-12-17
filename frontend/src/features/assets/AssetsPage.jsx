@@ -46,7 +46,7 @@ export function AssetsPage() {
   return (
     <>
       <PageHeading
-        title="Your asset directory."
+        title="Assets"
         text="Find, manage, and follow every tagged asset."
       >
         <>

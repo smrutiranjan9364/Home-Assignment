@@ -586,6 +586,7 @@ main {
   color: var(--muted);
 }
 .zone-grid {
+  margin-top: 20px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
@@ -2796,16 +2797,16 @@ td,
   background: #ecf8f1;
   border-color: #48a77a;
   color: #1f6b49;
-  animation: arrive 1.2s ease-out infinite;
+  animation: arrive 1.4s ease-out infinite;
 }
 @keyframes arrive {
   0% {
-    transform: scale(1.5);
+    transform: scale(1.08);
     box-shadow: 0 0 0 0 #48a77a88;
   }
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 10px #48a77a00;
+    box-shadow: 0 0 0 6px #48a77a00;
   }
 }
 @media (prefers-reduced-motion: reduce) {

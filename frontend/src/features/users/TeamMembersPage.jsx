@@ -74,7 +74,7 @@ export function TeamMembersPage() {
   return (
     <>
       <PageHeading
-        title="The people behind the moves."
+        title="Team members"
         text="Manage accounts, roles, and zone assignments."
       >
         <button

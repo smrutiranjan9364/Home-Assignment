@@ -46,7 +46,7 @@ export function ReadersPage() {
   return (
     <>
       <PageHeading
-        title="Connected to the floor."
+        title="Readers & zones"
         text="Reader health is based on heartbeats. Readers go offline after 90 seconds of silence."
       >
         {can(me, "infrastructure.manage") && (

@@ -21,7 +21,7 @@ export function AuditPage() {
   return (
     <>
       <PageHeading
-        title="A clear trail of every action."
+        title="Audit log"
         text="Changes, sign-ins, and denied requests. Recorded with actor, time, and IP address."
       />
       <div className="panel table-panel">

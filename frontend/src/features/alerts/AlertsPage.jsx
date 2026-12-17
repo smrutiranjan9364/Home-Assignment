@@ -36,7 +36,7 @@ export function AlertsPage() {
   return (
     <>
       <PageHeading
-        title="Nothing out of sight."
+        title="Alerts"
         text="Assets that haven’t been detected within the configured unseen threshold."
       />
       <ErrorMessage error={result.error || error} />

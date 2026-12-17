@@ -56,14 +56,14 @@ test('manager receives only Stores and mobile layout stays within viewport', asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Open navigation' }).click();
   await page.getByRole('link', { name: 'Assets', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your asset directory.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Assets', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 test('all management screens load and custom role can be created', async ({ page }) => {
   await login(page, 'superadmin');
-  for (const [path, title] of [['/readers', 'Connected to the floor.'], ['/alerts', 'Nothing out of sight.'], ['/users', 'The people behind the moves.'], ['/audit', 'A clear trail of every action.']]) {
+  for (const [path, title] of [['/readers', 'Readers & zones'], ['/alerts', 'Alerts'], ['/users', 'Team members'], ['/audit', 'Audit log']]) {
     await page.goto(path);
-    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   }
   await page.goto('/roles');

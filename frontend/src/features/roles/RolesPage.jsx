@@ -44,7 +44,7 @@ export function RolesPage() {
   return (
     <>
       <PageHeading
-        title="Access, with intention."
+        title="Roles & permissions"
         text="Permissions are stored as data. Create a role without changing application code."
       >
         <button

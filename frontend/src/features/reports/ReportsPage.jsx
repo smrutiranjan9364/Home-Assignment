@@ -42,7 +42,7 @@ export function ReportsPage() {
   return (
     <>
       <PageHeading
-        title="The story of every move."
+        title="Reports"
         text="Daily CSV reports, filtered to the zones you’re allowed to see. Dates use UTC."
       />
       <ErrorMessage error={error || result.error} />
