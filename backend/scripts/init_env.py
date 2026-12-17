@@ -14,6 +14,7 @@ else:
         "replace-with-a-long-random-local-development-key",
         "replace-with-a-local-database-password",
         "replace-with-a-strong-demo-password",
+        "replace-with-a-local-mqtt-password",
     ]:
         text = text.replace(placeholder, secrets.token_urlsafe(32))
     # Local development only: turn debug on explicitly (the app defaults to off).

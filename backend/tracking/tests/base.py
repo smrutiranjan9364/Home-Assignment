@@ -23,7 +23,7 @@ class FixtureMixin:
         with patch.dict("os.environ", {"DEMO_PASSWORD": PASSWORD}):
             call_command("seed_demo", stdout=io.StringIO())
         self.stores = Zone.objects.get(name="Stores")
-        self.shop = Zone.objects.get(name="Shop Floor")
+        self.assembly = Zone.objects.get(name="Assembly")
         self.dispatch = Zone.objects.get(name="Dispatch")
         self.asset = Asset.objects.get(tag_id="TAG-0001")
         self.reader = Reader.objects.get(reader_id="RDR-STORES")

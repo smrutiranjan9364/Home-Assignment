@@ -140,6 +140,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 UNSEEN_SECONDS = int(os.getenv("UNSEEN_SECONDS", "600"))
 MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
+# Optional broker credentials. Required by the production broker (compose.prod.yaml); dev is anonymous.
+MQTT_USERNAME = os.getenv("MQTT_USERNAME", "")
+MQTT_PASSWORD = os.getenv("MQTT_PASSWORD", "")
 # Lets admins inject test scans from the dashboard. Off unless explicitly enabled (demo/dev only).
 SIMULATOR_CONTROLS = os.getenv("SIMULATOR_CONTROLS", "false").lower() == "true"
 REPORT_ROOT = BASE_DIR / "reports"

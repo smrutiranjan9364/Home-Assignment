@@ -4,7 +4,7 @@
 
 **TrackPoint** is an RFID asset tracker for a factory. It answers: *where is each piece of equipment right now, where has it been, and what has gone missing?*
 
-The problem: tools, machines and parts move between areas (Stores, Shop Floor, Dispatch). Without tracking, people lose time searching for them, and nobody knows when something has gone missing or who is allowed to see what.
+The problem: tools, machines and parts move between areas (Stores, Assembly, Dispatch). Without tracking, people lose time searching for them, and nobody knows when something has gone missing or who is allowed to see what.
 
 How it solves it:
 
@@ -40,7 +40,7 @@ Repo: https://github.com/smrutiranjan9364/Home-Assignment
 | superadmin | Super Admin | All zones |
 | plantadmin | Plant Admin | All zones |
 | manager | Zone Manager | Stores |
-| operator | Operator | Shop Floor |
+| operator | Operator | Assembly |
 | viewer | Viewer | All zones, read-only |
 
 ## Before the call

@@ -17,7 +17,15 @@ jobs:
       - run: pip install -r backend/requirements-dev.txt
       - run: ruff check backend
       - run: python backend/manage.py check
+      - name: Start a real MQTT broker for the integration test
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq mosquitto
+          sudo systemctl stop mosquitto || true
+          mosquitto -d -c backend/infra/mosquitto.conf
+          for i in $(seq 1 20); do (echo > /dev/tcp/127.0.0.1/1883) 2>/dev/null && break; sleep 0.5; done
       - run: python backend/manage.py test tracking
+        env:
+          MQTT_TEST_HOST: 127.0.0.1
   frontend:
     runs-on: ubuntu-latest
     steps:

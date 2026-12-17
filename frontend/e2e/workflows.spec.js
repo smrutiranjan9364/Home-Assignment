@@ -52,7 +52,7 @@ test('manager receives only Stores and mobile layout stays within viewport', asy
   await login(page, 'manager');
   await expect(page.getByRole('heading', { name: 'Stores', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Dispatch', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Shop Floor', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Assembly', exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Open navigation' }).click();
   await page.getByRole('link', { name: 'Assets', exact: true }).click();
@@ -126,7 +126,7 @@ test('live floor shows zones, movements, and the alert bell sits in the header c
   expect(box.y).toBeLessThan(72); // inside the header
   await page.getByRole('link', { name: 'Live floor' }).click();
   await expect(page.getByRole('heading', { name: 'Live floor' })).toBeVisible();
-  for (const zone of ['Stores', 'Shop Floor', 'Dispatch'])
+  for (const zone of ['Stores', 'Assembly', 'Dispatch'])
     await expect(page.locator('.floor-zone').getByRole('heading', { name: zone })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Recent movements' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Rejected scans' })).toBeVisible();
@@ -140,4 +140,32 @@ test('viewer sees the floor but no simulator or rejected scans', async ({ page }
   await expect(page.getByRole('heading', { name: 'Live floor' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Reader simulator' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Rejected scans' })).toHaveCount(0);
+});
+
+test('a movement is pushed to the open Live floor over the WebSocket, without a reload', async ({ page }) => {
+  await login(page, 'superadmin');
+  await page.getByRole('link', { name: 'Live floor' }).click();
+  await expect(page.getByText('Live connected', { exact: true })).toBeVisible();
+  const headers = { 'X-Requested-With': 'TrackPoint' };
+  const zones = (await (await page.request.get('/api/zones/')).json());
+  const zoneList = zones.results || zones;
+  const id = (name) => zoneList.find((z) => z.name === name).id;
+  const tag = `PUSH-${Date.now()}`;
+  const created = await page.request.post('/api/assets/', {
+    headers,
+    data: { name: 'Push test tool', tag_id: tag, category: 'Tools', current_zone: id('Stores') },
+  });
+  expect(created.ok()).toBeTruthy();
+  const asset = await created.json();
+  const tagButton = page.locator(`.floor-tag[title*="${tag}"]`);
+  const inZone = (name) =>
+    page.locator('.floor-zone', { has: page.getByRole('heading', { name, exact: true }) }).locator(`.floor-tag[title*="${tag}"]`);
+  await expect(inZone('Stores')).toBeVisible({ timeout: 8000 });
+  // The 15 s polling fallback cannot explain a change inside 6 s: this must have been pushed.
+  const moved = await page.request.post(`/api/assets/${asset.id}/move/`, { headers, data: { zone: id('Assembly') } });
+  expect(moved.ok()).toBeTruthy();
+  await expect(inZone('Assembly')).toBeVisible({ timeout: 6000 });
+  await expect(inZone('Stores')).toHaveCount(0);
+  await expect(tagButton).toHaveCount(1);
+  await page.request.post(`/api/assets/${asset.id}/deactivate/`, { headers });
 });

@@ -15,23 +15,24 @@ class SimulatorEndpointTests(FixtureMixin, TestCase):
         return self.client.post("/api/simulator/scan/", body, format="json")
 
     def test_disabled_by_default(self):
-        self.assertEqual(self.post(reader_id="RDR-SHOP", tag_id="TAG-0001").status_code, 404)
+        self.assertEqual(self.post(reader_id="RDR-ASSEMBLY", tag_id="TAG-0001").status_code, 404)
 
     @override_settings(SIMULATOR_CONTROLS=True)
     def test_valid_scan_is_published_to_the_reader_topic(self):
         with patch("paho.mqtt.publish.single") as single:
-            res = self.post(reader_id="RDR-SHOP", tag_id="TAG-0001", rssi=-42)
+            res = self.post(reader_id="RDR-ASSEMBLY", tag_id="TAG-0001", rssi=-42)
         self.assertEqual(res.status_code, 202)
-        self.assertEqual(single.call_args.args[0], "factory/RDR-SHOP/scans")
+        self.assertEqual(single.call_args.args[0], "factory/RDR-ASSEMBLY/scans")
         self.assertIn('"tag_id": "TAG-0001"', single.call_args.args[1])
 
     @override_settings(SIMULATOR_CONTROLS=True)
     def test_valid_scan_checks_reader_and_tag(self):
         with patch("paho.mqtt.publish.single") as single:
             self.assertEqual(self.post(reader_id="NOPE", tag_id="TAG-0001").status_code, 400)
-            self.assertEqual(self.post(reader_id="RDR-SHOP", tag_id="NOPE").status_code, 400)
+            self.assertEqual(self.post(reader_id="RDR-ASSEMBLY", tag_id="NOPE").status_code, 400)
             self.assertEqual(
-                self.post(reader_id="RDR-SHOP", tag_id="TAG-0001", fault="bogus").status_code, 400
+                self.post(reader_id="RDR-ASSEMBLY", tag_id="TAG-0001", fault="bogus").status_code,
+                400,
             )
         single.assert_not_called()
 
@@ -55,7 +56,9 @@ class SimulatorEndpointTests(FixtureMixin, TestCase):
     @override_settings(SIMULATOR_CONTROLS=True)
     def test_requires_infrastructure_permission(self):
         res = self.client_for("viewer").post(
-            "/api/simulator/scan/", {"reader_id": "RDR-SHOP", "tag_id": "TAG-0001"}, format="json"
+            "/api/simulator/scan/",
+            {"reader_id": "RDR-ASSEMBLY", "tag_id": "TAG-0001"},
+            format="json",
         )
         self.assertEqual(res.status_code, 403)
 
@@ -71,7 +74,26 @@ class SimulatorBrokerDownTests(FixtureMixin, TestCase):
         with patch("paho.mqtt.publish.single", side_effect=ConnectionRefusedError):
             res = self.client_for("superadmin").post(
                 "/api/simulator/scan/",
-                {"reader_id": "RDR-SHOP", "tag_id": "TAG-0001"},
+                {"reader_id": "RDR-ASSEMBLY", "tag_id": "TAG-0001"},
                 format="json",
             )
         self.assertEqual(res.status_code, 503)
+
+
+class SimulatorBrokerAuthTests(FixtureMixin, TestCase):
+    def setUp(self):
+        self.seed()
+
+    @override_settings(SIMULATOR_CONTROLS=True, MQTT_USERNAME="trackpoint", MQTT_PASSWORD="s3cret")
+    def test_published_scan_carries_broker_credentials(self):
+        client = self.client_for("superadmin")
+        with patch("paho.mqtt.publish.single") as single:
+            res = client.post(
+                "/api/simulator/scan/",
+                {"reader_id": "RDR-ASSEMBLY", "tag_id": "TAG-0001"},
+                format="json",
+            )
+        self.assertEqual(res.status_code, 202)
+        self.assertEqual(
+            single.call_args.kwargs["auth"], {"username": "trackpoint", "password": "s3cret"}
+        )

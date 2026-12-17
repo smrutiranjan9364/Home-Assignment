@@ -69,10 +69,13 @@ class Command(BaseCommand):
             if created:
                 role.permissions.set(Permission.objects.filter(code__in=perms))
             roles.append(role)
-        zones = [
-            Zone.objects.get_or_create(name=n)[0] for n in ["Stores", "Shop Floor", "Dispatch"]
-        ]
-        for rid, zone in zip(["RDR-STORES", "RDR-SHOP", "RDR-DISPATCH"], zones):
+        # Databases seeded before the rename (Shop Floor / RDR-SHOP) keep their assets and history.
+        if not Zone.objects.filter(name="Assembly").exists():
+            Zone.objects.filter(name="Shop Floor").update(name="Assembly")
+        if not Reader.objects.filter(reader_id="RDR-ASSEMBLY").exists():
+            Reader.objects.filter(reader_id="RDR-SHOP").update(reader_id="RDR-ASSEMBLY")
+        zones = [Zone.objects.get_or_create(name=n)[0] for n in ["Stores", "Assembly", "Dispatch"]]
+        for rid, zone in zip(["RDR-STORES", "RDR-ASSEMBLY", "RDR-DISPATCH"], zones):
             Reader.objects.get_or_create(reader_id=rid, defaults={"zone": zone})
         for i, (username, role) in enumerate(
             zip(["superadmin", "plantadmin", "manager", "operator", "viewer"], roles)
@@ -130,6 +133,6 @@ class Command(BaseCommand):
             )
         self.stdout.write(
             self.style.SUCCESS(
-                "Demo ready: superadmin, plantadmin, manager (Stores), operator (Shop Floor), viewer. Password: your DEMO_PASSWORD."
+                "Demo ready: superadmin, plantadmin, manager (Stores), operator (Assembly), viewer. Password: your DEMO_PASSWORD."
             )
         )

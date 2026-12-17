@@ -3,7 +3,7 @@
 Examples (broker on localhost:1883, i.e. `docker compose up` is running):
 
     python simulator/simulator_cli.py move TAG-0007 RDR-DISPATCH
-    python simulator/simulator_cli.py walk TAG-0007                  # Stores -> Shop Floor -> Dispatch
+    python simulator/simulator_cli.py walk TAG-0007                  # Stores -> Assembly -> Dispatch
     python simulator/simulator_cli.py invalid bad_rssi --tag TAG-0007
     python simulator/simulator_cli.py invalid all
     python simulator/simulator_cli.py burst 200                      # 200 scans over many tags, for load
@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 
 import paho.mqtt.publish as publish
 
-ROUTE = ["RDR-STORES", "RDR-SHOP", "RDR-DISPATCH"]
+ROUTE = ["RDR-STORES", "RDR-ASSEMBLY", "RDR-DISPATCH"]
 FAULTS = [
     "bad_rssi",
     "unknown_tag",
@@ -42,6 +42,11 @@ def send(args, topic_reader, body=None, raw=None):
         hostname=args.host,
         port=args.port,
         client_id="trackpoint-simulator-control",
+        auth=(
+            {"username": os.environ["MQTT_USERNAME"], "password": os.getenv("MQTT_PASSWORD", "")}
+            if os.getenv("MQTT_USERNAME")
+            else None
+        ),
     )
     return payload
 
@@ -77,7 +82,9 @@ def fault_message(fault, tag, reader):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--host", default=os.getenv("MQTT_HOST", "localhost"))
     parser.add_argument("--port", type=int, default=int(os.getenv("MQTT_PORT", "1883")))
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -85,7 +92,7 @@ def main():
     move.add_argument("tag")
     move.add_argument("reader", choices=ROUTE)
     move.add_argument("--rssi", type=float, default=-50)
-    walk = sub.add_parser("walk", help="Walk one tag through Stores, Shop Floor and Dispatch")
+    walk = sub.add_parser("walk", help="Walk one tag through Stores, Assembly and Dispatch")
     walk.add_argument("tag")
     walk.add_argument("--pause", type=float, default=4, help="Seconds between steps")
     invalid = sub.add_parser("invalid", help="Send a deliberately broken message")
@@ -113,7 +120,11 @@ def main():
         rng = random.Random()
         for _ in range(args.count):
             reader = rng.choice(ROUTE)
-            send(args, reader, scan(reader, f"TAG-{rng.randint(1, args.tags):04d}", rng.randint(-75, -35)))
+            send(
+                args,
+                reader,
+                scan(reader, f"TAG-{rng.randint(1, args.tags):04d}", rng.randint(-75, -35)),
+            )
         print(f"sent {args.count} scans")
 
 

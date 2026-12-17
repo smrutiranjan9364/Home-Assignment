@@ -25,7 +25,7 @@ export function SimulatorPanel({ readers, zones, tags, focus, setFocus }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const list = items(readers),
-    // Readers in zone order (Stores, Shop Floor, Dispatch) so "walk" follows the physical route.
+    // Readers in zone order (Stores, Assembly, Dispatch) so "walk" follows the physical route.
     route = items(zones)
       .map((z) => list.find((r) => r.zone === z.id))
       .filter(Boolean),

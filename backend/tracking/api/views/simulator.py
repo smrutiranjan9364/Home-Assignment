@@ -14,6 +14,7 @@ from tracking.models import (
     Asset,
     Reader,
 )
+from tracking.services.mqtt_messages import mqtt_auth
 
 SIM_FAULTS = {
     "bad_rssi": "RSSI outside -150..0",
@@ -102,6 +103,7 @@ class SimulatorView(APIView):
                 hostname=settings.MQTT_HOST,
                 port=settings.MQTT_PORT,
                 client_id="trackpoint-dashboard-simulator",
+                auth=mqtt_auth(),
             )
         except OSError:
             raise BrokerUnavailable()

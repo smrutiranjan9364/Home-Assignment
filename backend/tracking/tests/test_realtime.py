@@ -83,3 +83,44 @@ class HardeningSocketTests(FixtureMixin, TransactionTestCase):
             await socket.disconnect()
 
         async_to_sync(scenario)()
+
+
+class ScanToSocketTests(FixtureMixin, TransactionTestCase):
+    """The whole backend chain: a scan is ingested, committed, and a connected browser is told."""
+
+    def setUp(self):
+        self.seed()
+
+    def test_ingested_scan_pushes_a_refresh_to_a_connected_dashboard(self):
+        from channels.db import database_sync_to_async
+
+        key = Token.objects.create(user=User.objects.get(username="manager")).key  # Stores only
+
+        async def scenario():
+            socket = WebsocketCommunicator(DashboardConsumer.as_asgi(), "/ws/dashboard/")
+            await socket.connect()
+            await socket.send_json_to({"token": key})
+            self.assertEqual((await socket.receive_json_from())["type"], "ready")
+            await database_sync_to_async(self.scan)("RDR-STORES", timezone.now())
+            self.assertEqual(await socket.receive_json_from(timeout=2), {"type": "refresh"})
+            await socket.disconnect()
+
+        async_to_sync(scenario)()
+
+    def test_a_rejected_scan_also_refreshes_so_the_rejected_list_updates(self):
+        from channels.db import database_sync_to_async
+
+        from tracking.services.mqtt_messages import process_message
+
+        key = Token.objects.create(user=User.objects.get(username="superadmin")).key
+
+        async def scenario():
+            socket = WebsocketCommunicator(DashboardConsumer.as_asgi(), "/ws/dashboard/")
+            await socket.connect()
+            await socket.send_json_to({"token": key})
+            await socket.receive_json_from()
+            await database_sync_to_async(process_message)("factory/RDR-STORES/scans", b"{not json")
+            self.assertEqual(await socket.receive_json_from(timeout=2), {"type": "refresh"})
+            await socket.disconnect()
+
+        async_to_sync(scenario)()

@@ -22,7 +22,7 @@ The generated `backend/.env` contains random local secrets and `DEMO_PASSWORD`. 
 | `superadmin` | Super Admin | All zones |
 | `plantadmin` | Plant Admin | All zones |
 | `manager` | Zone Manager | Stores |
-| `operator` | Operator | Shop Floor |
+| `operator` | Operator | Assembly |
 | `viewer` | Viewer | All zones |
 
 All five seeded accounts initially use the `DEMO_PASSWORD` value in your local `backend/.env`. Seeding is idempotent: rerunning it preserves existing passwords, role changes, assets, and users. New accounts created through the dashboard must change their temporary password on first login.
@@ -124,7 +124,7 @@ API_PROXY=http://127.0.0.1:18000 WS_PROXY=ws://127.0.0.1:18000 npm run dev --pre
 ## Demo controls: live floor, simulator, rejected scans
 
 - **Live floor** (sidebar): the three zones side by side with every tag. Tags that moved in the last 20 s pulse green; click a tag to follow it. A feed lists recent movements (`GET /api/zones/recent/`, zone-scoped).
-- **Reader simulator** (Live floor, admins, when `SIMULATOR_CONTROLS=true`): choose a tag, a reader (= location) and a signal strength, then *Send scan*, or *Walk through zones* (Stores → Shop Floor → Dispatch). It publishes to the real MQTT broker (`POST /api/simulator/scan/`), so the normal consumer, deduplication and WebSocket path handle it. *Send invalid scan* sends a deliberately broken message instead. The flag is on in `backend/compose.yaml` and `render.yaml` and **off by default** elsewhere.
+- **Reader simulator** (Live floor, admins, when `SIMULATOR_CONTROLS=true`): choose a tag, a reader (= location) and a signal strength, then *Send scan*, or *Walk through zones* (Stores → Assembly → Dispatch). It publishes to the real MQTT broker (`POST /api/simulator/scan/`), so the normal consumer, deduplication and WebSocket path handle it. *Send invalid scan* sends a deliberately broken message instead. The flag is on in `backend/compose.yaml` and `render.yaml` and **off by default** elsewhere.
 - **Rejected scans** (Live floor and Readers & zones, `infrastructure.manage`): every message the consumer refuses (bad RSSI, unknown tag or reader, topic mismatch, future/old/timezone-less timestamp, malformed JSON) is stored with its reason (last 500 kept) and listed with its raw payload. Rejected messages are never applied to assets.
 - **Alert bell**: the header's top-right corner shows the unseen-asset count and links to Alerts; a toast announces new alerts.
 
@@ -132,7 +132,7 @@ The same controls exist on the command line (broker on localhost):
 
 ```sh
 python3 backend/simulator/simulator_cli.py move TAG-0007 RDR-DISPATCH   # one tag, one reader
-python3 backend/simulator/simulator_cli.py walk TAG-0007                # Stores -> Shop Floor -> Dispatch
+python3 backend/simulator/simulator_cli.py walk TAG-0007                # Stores -> Assembly -> Dispatch
 python3 backend/simulator/simulator_cli.py invalid all --tag TAG-0007   # every kind of bad message
 python3 backend/simulator/simulator_cli.py burst 200                    # load
 ```
@@ -215,7 +215,7 @@ The development stack uses Django’s Channels-aware dev server and Vite proxyin
 | `superadmin` | Super Admin | All zones | *(sent in the submission email)* |
 | `plantadmin` | Plant Admin | All zones | same |
 | `manager` | Zone Manager | Stores | same |
-| `operator` | Operator | Shop Floor | same |
+| `operator` | Operator | Assembly | same |
 | `viewer` | Viewer | All zones | same |
 
 The simulator runs continuously on the hosted stack, so the dashboard updates live.
@@ -269,7 +269,7 @@ Verified locally by building `backend/Dockerfile.render` and running it against 
 ## Known limitations
 
 - TLS certificates come from the host platform or a front proxy (Caddy/certbot); `backend/compose.prod.yaml` itself serves plain HTTP.
-- The MQTT broker allows anonymous clients (it is only reachable inside the Compose network); a public broker would need credentials/TLS.
+- The production broker (`backend/compose.prod.yaml`) requires a username and password (`MQTT_USERNAME` / `MQTT_PASSWORD` in `backend/.env`, created by `init_env.py`) and publishes no host port. The development broker and the single-container Render broker are anonymous because they are reachable only from localhost / inside the container. Neither uses TLS; a broker exposed to the internet would need it.
 - `backend/compose.prod.yaml` seeds demo accounts that share `DEMO_PASSWORD`; change them before exposing real data.
 - Reports are generated as CSV only (no Excel) and stored on a single Docker volume; there is no object storage or retention policy.
 - Reader health and unseen alerts are computed at read time; there is no push notification (email/SMS) for alerts.
@@ -322,7 +322,7 @@ Use `active=all` when retrieving inactive assets or their history. Updating an a
 1. Sign in as `superadmin`. The overview shows three zones, 50 assets, reader health, and unseen alerts.
 2. Let the simulator run. Open an asset to inspect RFID movements; use manual check-in to demonstrate the actor audit trail.
 3. Import `backend/sample_data/assets.csv`. Edit an asset and deactivate it; its history remains available with the inactive filter.
-4. Sign in as `manager` and `operator` in separate browser sessions. They see Stores and Shop Floor respectively. Try an administrator URL as `viewer` to see access denied.
+4. Sign in as `manager` and `operator` in separate browser sessions. They see Stores and Assembly respectively. Try an administrator URL as `viewer` to see access denied.
 5. Create a custom role, tick permissions, assign it to a new user, and complete that user’s required first-login password change.
 6. Stop a single reader while the others keep sending:
 
@@ -350,6 +350,6 @@ Browser workflow tests need the local frontend/API running and the seeded accoun
 npm test --prefix frontend
 ```
 
-The implementation was verified with 60 backend tests on SQLite and PostgreSQL, seven Chrome browser workflows (including cookie-session and threshold checks) (including a 390-pixel mobile viewport), Django system/migration checks, and a Vite build. Frontend dependency audit reported zero vulnerabilities at verification time.
+The implementation was verified with 94 backend tests (SQLite; one more runs against a real MQTT broker when `MQTT_TEST_HOST` is set, as in CI) and ten Chrome browser workflows (cookie session, threshold, a 390-pixel mobile viewport and a WebSocket push to the open Live floor), Django system/migration checks, and a Vite build. Frontend dependency audit reported zero vulnerabilities at verification time.
 
 The full Docker Compose stack (dev `backend/compose.yaml` and `backend/compose.prod.yaml`) was run with real Postgres, Redis, Mosquitto, Celery and the simulator, in isolated Compose projects that did not touch other containers. The app is deployed on Render (see Live demo) and was checked there with all five roles, WebSocket updates and live simulator data. QR labels (`GET /api/assets/{id}/label/`), the hourly movement chart (`GET /api/zones/hourly/`) and a GitHub Actions CI workflow (`.github/workflows/ci.yml`, backend tests on SQLite plus frontend build) are included. The screen recording and submission email are still to be done by the author.

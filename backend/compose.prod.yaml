@@ -42,6 +42,12 @@ services:
   mqtt:
     image: eclipse-mosquitto:2
     restart: unless-stopped
+    environment:   # read from backend/.env; the broker rejects anonymous clients
+      MQTT_USERNAME: ${MQTT_USERNAME:?Set MQTT_USERNAME in backend/.env}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?Set MQTT_PASSWORD in backend/.env}
+    command: >
+      sh -c 'mosquitto_passwd -b -c /mosquitto/passwd "$$MQTT_USERNAME" "$$MQTT_PASSWORD" &&
+      exec /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf'
     volumes: ["./infra/mosquitto.prod.conf:/mosquitto/config/mosquitto.conf:ro"]
   init:
     build: .
@@ -72,6 +78,8 @@ services:
     restart: unless-stopped
     environment:
       MQTT_HOST: mqtt
+      MQTT_USERNAME: ${MQTT_USERNAME:?Set MQTT_USERNAME in backend/.env}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?Set MQTT_PASSWORD in backend/.env}
     depends_on:
       init: {condition: service_completed_successfully}
       mqtt: {condition: service_started}

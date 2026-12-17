@@ -103,17 +103,17 @@ class ApiTests(FixtureMixin, TestCase):
             self.client_for("manager").get(f"/api/assets/{asset.id}/").status_code, 404
         )
         response = client.post(
-            f"/api/assets/{asset.id}/move/", {"zone": self.shop.id}, format="json"
+            f"/api/assets/{asset.id}/move/", {"zone": self.assembly.id}, format="json"
         )
         self.assertEqual(response.status_code, 200)
         asset.refresh_from_db()
-        self.assertEqual(asset.current_zone_id, self.shop.id)
+        self.assertEqual(asset.current_zone_id, self.assembly.id)
         self.assertIsNone(asset.custody_zone_id)
 
     def test_edit_cannot_bypass_movement_action(self):
         response = self.client_for("superadmin").patch(
             f"/api/assets/{self.asset.id}/",
-            {"current_zone": self.shop.id},
+            {"current_zone": self.assembly.id},
             format="json",
         )
         self.assertEqual(response.status_code, 400)
