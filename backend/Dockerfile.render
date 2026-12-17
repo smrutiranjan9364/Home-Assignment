@@ -19,5 +19,6 @@ COPY backend/simulator/reader_simulator.py /app/reader_simulator.py
 COPY --from=web /app/dist /usr/share/nginx/html
 COPY backend/infra/render/ /opt/render/
 RUN chmod +x /opt/render/start.sh
-ENV MQTT_HOST=127.0.0.1 DJANGO_DEBUG=false
+# MALLOC_ARENA_MAX keeps glibc from reserving extra memory per thread (important on 512 MB).
+ENV MQTT_HOST=127.0.0.1 DJANGO_DEBUG=false MALLOC_ARENA_MAX=2
 CMD ["/opt/render/start.sh"]

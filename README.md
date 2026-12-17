@@ -71,7 +71,7 @@ frontend/
 README.md  render.yaml  .github/   (must stay at the root for GitHub and Render)
 ```
 
-Full review and rationale: `backend/docs/architecture-review.md`. `cd backend && make help` lists the common commands (setup, run, test, lint, ...).
+Full review and rationale: `backend/docs/architecture-review.md`; requirement-by-requirement audit with evidence: `backend/docs/audit-report.md`. `cd backend && make help` lists the common commands (setup, run, test, lint, ...).
 
 ## Develop without app containers
 
