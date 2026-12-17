@@ -21,8 +21,10 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq mosquitto
           sudo systemctl stop mosquitto || true
-          mosquitto -d -c backend/infra/mosquitto.conf
-          for i in $(seq 1 20); do (echo > /dev/tcp/127.0.0.1/1883) 2>/dev/null && break; sleep 0.5; done
+          # -d changes directory before reading the config, so the path must be absolute.
+          mosquitto -d -c "$GITHUB_WORKSPACE/backend/infra/mosquitto.conf"
+          for i in $(seq 1 20); do (echo > /dev/tcp/127.0.0.1/1883) 2>/dev/null && exit 0; sleep 0.5; done
+          echo "MQTT broker did not start" >&2; exit 1
       - run: python backend/manage.py test tracking
         env:
           MQTT_TEST_HOST: 127.0.0.1
