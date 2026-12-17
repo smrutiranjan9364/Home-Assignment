@@ -3,6 +3,7 @@ import {
   Check,
   FileDown,
   LayoutDashboard,
+  Map as MapIcon,
   LogOut,
   Menu,
   Package,
@@ -14,7 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { can } from "./utils";
 import { Brand } from "./components/Brand";
@@ -24,6 +25,7 @@ import { PasswordReset } from "./pages/PasswordReset";
 import { Badge } from "./components/Badge";
 import { Guard } from "./components/Guard";
 import { Overview } from "./pages/Overview";
+import { Floor } from "./pages/Floor";
 import { Assets } from "./pages/Assets";
 import { AssetDetail } from "./pages/AssetDetail";
 import { Readers } from "./pages/Readers";
@@ -36,6 +38,7 @@ import { Empty } from "./components/Empty";
 
 export const navigation = [
   ["/", "Overview", LayoutDashboard, "dashboard.view"],
+  ["/floor", "Live floor", MapIcon, "dashboard.view"],
   ["/assets", "Assets", Package, "asset.view"],
   ["/readers", "Readers & zones", Radio, "dashboard.view"],
   ["/alerts", "Alerts", Bell, "asset.view"],
@@ -44,7 +47,7 @@ export const navigation = [
   ["/roles", "Roles & permissions", ShieldCheck, "role.manage"],
   ["/audit", "Audit log", ScrollText, "audit.view"],
 ];
-export const ADMIN_FROM = 5;
+export const ADMIN_FROM = 6;
 export function App() {
   const route = useLocation();
   const section =
@@ -59,7 +62,9 @@ export function App() {
     [collapsed, setCollapsed] = useState(
       () => localStorage.getItem("trackpoint-sidebar") === "collapsed",
     ),
-    [toast, setToast] = useState("");
+    [toast, setToast] = useState(""),
+    [alertCount, setAlertCount] = useState(null);
+  const lastAlerts = useRef(null);
   const reloadMe = useCallback(async () => {
     const user = await api("me/");
     setMe(user);
@@ -79,6 +84,26 @@ export function App() {
     window.addEventListener("session-expired", handler);
     return () => window.removeEventListener("session-expired", handler);
   }, [reloadMe]);
+  // Unseen-asset count for the bell in the top-right corner; announce when it grows.
+  useEffect(() => {
+    if (!me || me.must_reset_password || !can(me, "asset.view")) return;
+    let live = true;
+    api("assets/?unseen=true&page_size=1")
+      .then((r) => {
+        if (!live) return;
+        const n = r.count ?? 0;
+        if (lastAlerts.current !== null && n > lastAlerts.current)
+          setToast(
+            `${n - lastAlerts.current} new unseen asset alert${n - lastAlerts.current > 1 ? "s" : ""}`,
+          );
+        lastAlerts.current = n;
+        setAlertCount(n);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [me, revision]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(""), 4500);
@@ -272,6 +297,25 @@ export function App() {
                   year: "numeric",
                 })}
               </span>
+              {can(me, "asset.view") && (
+                <Link
+                  to="/alerts"
+                  className={`alert-bell ${alertCount ? "has-alerts" : ""}`}
+                  aria-label={
+                    alertCount
+                      ? `${alertCount} unseen asset alerts`
+                      : "No unseen asset alerts"
+                  }
+                  title="Alerts"
+                >
+                  <Bell size={20} />
+                  {alertCount > 0 && (
+                    <span className="alert-badge">
+                      {alertCount > 99 ? "99+" : alertCount}
+                    </span>
+                  )}
+                </Link>
+              )}
             </div>
           </header>
           <main>
@@ -281,6 +325,14 @@ export function App() {
                 element={
                   <Guard permission="dashboard.view">
                     <Overview />
+                  </Guard>
+                }
+              />
+              <Route
+                path="/floor"
+                element={
+                  <Guard permission="dashboard.view">
+                    <Floor />
                   </Guard>
                 }
               />

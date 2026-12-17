@@ -120,6 +120,20 @@ class AppSetting(models.Model):
     value = models.CharField(max_length=200)
 
 
+class RejectedScan(models.Model):
+    """An MQTT message the pipeline refused, kept briefly so bad data is visible, not just logged."""
+
+    topic = models.CharField(max_length=200)
+    reader_id = models.CharField(max_length=80, blank=True)
+    tag_id = models.CharField(max_length=80, blank=True)
+    reason = models.CharField(max_length=200)
+    payload = models.TextField(blank=True)
+    received_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["-received_at", "-id"]
+
+
 class Report(models.Model):
     day = models.DateField(unique=True)
     created_at = models.DateTimeField(auto_now_add=True)

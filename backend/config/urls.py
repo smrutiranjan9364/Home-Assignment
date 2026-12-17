@@ -1,5 +1,6 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
+
 from tracking.views import (
     AssetViewSet,
     AuditViewSet,
@@ -7,9 +8,11 @@ from tracking.views import (
     LogoutView,
     MeView,
     ReaderViewSet,
+    RejectedScanViewSet,
     ReportViewSet,
     RoleViewSet,
     SettingsView,
+    SimulatorView,
     UserViewSet,
     ZoneViewSet,
 )
@@ -23,6 +26,7 @@ for prefix, view, name in [
     ("users", UserViewSet, "user"),
     ("audit", AuditViewSet, "audit"),
     ("reports", ReportViewSet, "report"),
+    ("rejected-scans", RejectedScanViewSet, "rejected-scan"),
 ]:
     router.register(prefix, view, basename=name)
 urlpatterns = [
@@ -30,5 +34,6 @@ urlpatterns = [
     path("api/logout/", LogoutView.as_view()),
     path("api/me/", MeView.as_view()),
     path("api/settings/", SettingsView.as_view()),
+    path("api/simulator/scan/", SimulatorView.as_view()),
     path("api/", include(router.urls)),
 ]

@@ -7,7 +7,7 @@ name: trackpoint-prod
 
 x-backend: &backend
   build: ./backend
-  env_file: .env
+  env_file: backend/.env
   restart: unless-stopped
   environment:
     DJANGO_DEBUG: "false"
@@ -24,10 +24,7 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-trackpoint}
-      POSTGRES_USER: ${POSTGRES_USER:-trackpoint}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    env_file: backend/.env   # POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
@@ -45,10 +42,10 @@ services:
   mqtt:
     image: eclipse-mosquitto:2
     restart: unless-stopped
-    volumes: ["./infra/mosquitto.prod.conf:/mosquitto/config/mosquitto.conf:ro"]
+    volumes: ["./backend/infra/mosquitto.prod.conf:/mosquitto/config/mosquitto.conf:ro"]
   init:
     build: ./backend
-    env_file: .env
+    env_file: backend/.env
     environment:
       DJANGO_DEBUG: "false"
       POSTGRES_HOST: db
@@ -71,7 +68,7 @@ services:
     <<: *backend
     command: celery -A config beat --loglevel=info --schedule=/tmp/celerybeat-schedule
   simulator:
-    build: ./simulator
+    build: ./backend/simulator
     restart: unless-stopped
     environment:
       MQTT_HOST: mqtt

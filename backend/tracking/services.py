@@ -1,3 +1,4 @@
+import json
 import logging
 import math
 from datetime import timedelta
@@ -8,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from .models import Asset, Movement, Reader, ScanEvent
+from .models import Asset, Movement, Reader, RejectedScan, ScanEvent
 
 logger = logging.getLogger(__name__)
 
@@ -98,3 +99,49 @@ def ingest_heartbeat(data, topic_reader):
     reader.last_heartbeat = timezone.now()
     reader.save(update_fields=["last_heartbeat"])
     notify([reader.zone_id])
+
+
+KEEP_REJECTED = 500
+
+
+def rejection_reason(exc):
+    """Short human-readable reason for a refused MQTT message."""
+    if isinstance(exc, json.JSONDecodeError):
+        return "Malformed JSON"
+    if isinstance(exc, UnicodeDecodeError):
+        return "Payload is not valid UTF-8"
+    if isinstance(exc, Reader.DoesNotExist):
+        return "Unknown reader"
+    if isinstance(exc, Asset.DoesNotExist):
+        return "Unknown or inactive tag"
+    if isinstance(exc, KeyError):
+        return f"Missing field {exc}"
+    return str(exc) or exc.__class__.__name__
+
+
+def record_rejection(topic, raw, exc):
+    """Store a refused message for the dashboard. Never raises: bookkeeping must not stop ingestion."""
+    try:
+        text = raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
+        try:
+            data = json.loads(text)
+        except ValueError:
+            data = None
+        data = data if isinstance(data, dict) else {}
+        parts = topic.split("/")
+        row = RejectedScan.objects.create(
+            topic=topic[:200],
+            reader_id=str(data.get("reader_id") or (parts[1] if len(parts) == 3 else ""))[:80],
+            tag_id=str(data.get("tag_id") or "")[:80],
+            reason=rejection_reason(exc)[:200],
+            payload=text[:1000],
+        )
+        cutoff = list(
+            RejectedScan.objects.order_by("-id").values_list("id", flat=True)[KEEP_REJECTED : KEEP_REJECTED + 1]
+        )
+        if cutoff:
+            RejectedScan.objects.filter(pk__lte=cutoff[0]).delete()
+        notify([])
+        return row
+    except Exception:
+        logger.exception("Could not record rejected message")

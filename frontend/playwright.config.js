@@ -1,4 +1,8 @@
+import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
+
+// Load frontend/.env (DEMO_PASSWORD etc.); variables already in the environment win.
+if (existsSync('.env')) process.loadEnvFile('.env');
 export default defineConfig({
   testDir: './tests',
   workers: 1,

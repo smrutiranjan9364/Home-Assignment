@@ -1,10 +1,11 @@
 x-backend: &backend
   build: ./backend
-  env_file: .env
+  env_file: backend/.env
   environment:
     POSTGRES_HOST: db
     REDIS_URL: redis://redis:6379/0
     MQTT_HOST: mqtt
+    SIMULATOR_CONTROLS: "true"
   volumes:
     - ./backend:/app
   depends_on:
@@ -14,10 +15,7 @@ x-backend: &backend
 services:
   db:
     image: postgres:16-alpine
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-trackpoint}
-      POSTGRES_USER: ${POSTGRES_USER:-trackpoint}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    env_file: backend/.env   # POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD
     ports: ["127.0.0.1:5432:5432"]
     volumes: ["postgres_data:/var/lib/postgresql/data"]
     healthcheck:
@@ -36,10 +34,10 @@ services:
   mqtt:
     image: eclipse-mosquitto:2
     ports: ["127.0.0.1:1883:1883"]
-    volumes: ["./infra/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"]
+    volumes: ["./backend/infra/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"]
   init:
     build: ./backend
-    env_file: .env
+    env_file: backend/.env
     environment:
       POSTGRES_HOST: db
       REDIS_URL: redis://redis:6379/0
@@ -65,7 +63,7 @@ services:
     <<: *backend
     command: celery -A config beat --loglevel=info --schedule=/tmp/celerybeat-schedule
   simulator:
-    build: ./simulator
+    build: ./backend/simulator
     environment:
       MQTT_HOST: mqtt
     depends_on:
@@ -75,6 +73,7 @@ services:
         condition: service_started
   frontend:
     build: ./frontend
+    env_file: frontend/.env
     environment:
       API_PROXY: http://backend:8000
       WS_PROXY: ws://backend:8000

@@ -7,7 +7,7 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
-    raise ImproperlyConfigured("Set DJANGO_SECRET_KEY (see .env.example).")
+    raise ImproperlyConfigured("Set DJANGO_SECRET_KEY (see backend/.env.example).")
 # Safe by default: debug must be switched on explicitly (scripts/init_env.py does this for local dev).
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,backend,testserver").split(",")
@@ -140,6 +140,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 UNSEEN_SECONDS = int(os.getenv("UNSEEN_SECONDS", "600"))
 MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
+# Lets admins inject test scans from the dashboard. Off unless explicitly enabled (demo/dev only).
+SIMULATOR_CONTROLS = os.getenv("SIMULATOR_CONTROLS", "false").lower() == "true"
 REPORT_ROOT = BASE_DIR / "reports"
 CELERY_BROKER_URL = REDIS_URL
 # Daily report time (UTC). Defaults to 00:05; override with REPORT_HOUR / REPORT_MINUTE.

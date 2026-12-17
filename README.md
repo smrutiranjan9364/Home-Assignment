@@ -9,13 +9,13 @@ This implementation follows the attached assignment’s product requirements. A 
 Prerequisites: Docker Desktop with its engine running, Docker Compose, and Python 3 to generate the local configuration.
 
 ```sh
-python3 scripts/init_env.py
+python3 backend/scripts/init_env.py
 docker compose up --build
 ```
 
 Open **http://localhost:5173**. The initialization service applies migrations and seeds the demo before starting the application. First startup downloads dependencies and container images.
 
-The generated `.env` contains random local secrets and `DEMO_PASSWORD`. It is ignored by Git; `init_env.py` never overwrites it. You can also copy `.env.example` and fill in the values yourself. The example placeholders are not intended as credentials.
+The generated `backend/.env` contains random local secrets and `DEMO_PASSWORD`. It is ignored by Git; `init_env.py` also creates `frontend/.env` (dev-server proxy and test password) and never overwrites existing files. You can also copy `backend/.env.example` and `frontend/.env.example` and fill in the values yourself. The example placeholders are not intended as credentials.
 
 | Username | Role | Scope |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ The generated `.env` contains random local secrets and `DEMO_PASSWORD`. It is ig
 | `operator` | Operator | Shop Floor |
 | `viewer` | Viewer | All zones |
 
-All five seeded accounts initially use the `DEMO_PASSWORD` value in your local `.env`. Seeding is idempotent: rerunning it preserves existing passwords, role changes, assets, and users. New accounts created through the dashboard must change their temporary password on first login.
+All five seeded accounts initially use the `DEMO_PASSWORD` value in your local `backend/.env`. Seeding is idempotent: rerunning it preserves existing passwords, role changes, assets, and users. New accounts created through the dashboard must change their temporary password on first login.
 
 ```sh
 # Stop local services; keep the database.
@@ -43,6 +43,17 @@ docker compose exec backend python manage.py shell -c 'from tracking.tasks impor
 
 Ports: frontend 5173, backend 8000, PostgreSQL 5432, Redis 6379, MQTT 1883. All published ports bind to `127.0.0.1`. If a port is occupied, change its host-side mapping in `compose.yaml`. The development MQTT broker permits anonymous connections inside this local stack.
 
+## Repository layout
+
+```
+backend/    Django API, Celery, MQTT consumer; its own .env / .env.example, Dockerfile, requirements.txt,
+            pyproject.toml (ruff), scripts/ (init_env.py, local.py), simulator/, infra/ (Mosquitto), sample-assets.csv
+frontend/   React + Vite app; its own .env / .env.example, Dockerfile(s), nginx.conf, package.json, Playwright tests
+compose.yaml, compose.prod.yaml, render.yaml, Dockerfile.render, infra/render/   deployment glue that spans both
+```
+
+Backend views live in `backend/tracking/views/` (auth, assets, zones, access, monitoring, simulator).
+
 ## Develop without app containers
 
 Python 3.12 matches the Docker images and CI. On Python 3.14 the pinned Celery 5.6 cannot use its default prefork pool, so the worker command below uses `--pool=solo` (fine for one worker process); Celery 5.7 supports 3.14 but needs `redis>=6`, which breaks idle WebSocket connections with `channels-redis` 4.3.
@@ -50,36 +61,36 @@ Python 3.12 matches the Docker images and CI. On Python 3.14 the pinned Celery 5
 Use Python 3.12+ and Node 22.12+ (the assignment permits Python 3.11+, but this setup is tested on a newer interpreter). Start only the dependencies through Compose:
 
 ```sh
-python3 scripts/init_env.py
+python3 backend/scripts/init_env.py
 docker compose up -d db redis mqtt
-python3 -m venv .venv
-.venv/bin/pip install -r backend/requirements.txt
+python3 -m venv backend/.venv
+backend/.venv/bin/pip install -r backend/requirements.txt
 npm ci --prefix frontend
-python3 scripts/local.py .venv/bin/python backend/manage.py migrate
-python3 scripts/local.py .venv/bin/python backend/manage.py seed_demo
+python3 backend/scripts/local.py .venv/bin/python manage.py migrate
+python3 backend/scripts/local.py .venv/bin/python manage.py seed_demo
 ```
 
 Run each process in its own terminal from the repository root:
 
 ```sh
-python3 scripts/local.py .venv/bin/python backend/manage.py runserver 127.0.0.1:8000
+python3 backend/scripts/local.py .venv/bin/python manage.py runserver 127.0.0.1:8000
 npm run dev --prefix frontend -- --host 127.0.0.1
-python3 scripts/local.py .venv/bin/python backend/manage.py mqtt_consumer
-python3 scripts/local.py .venv/bin/python simulator/simulator.py
-python3 scripts/local.py .venv/bin/celery --workdir=backend -A config worker --loglevel=info --concurrency=1 --pool=solo
-python3 scripts/local.py .venv/bin/celery --workdir=backend -A config beat --loglevel=info --schedule=/tmp/trackpoint-celerybeat
+python3 backend/scripts/local.py .venv/bin/python manage.py mqtt_consumer
+python3 backend/scripts/local.py .venv/bin/python simulator/simulator.py
+python3 backend/scripts/local.py .venv/bin/celery -A config worker --loglevel=info --concurrency=1 --pool=solo
+python3 backend/scripts/local.py .venv/bin/celery -A config beat --loglevel=info --schedule=/tmp/trackpoint-celerybeat
 ```
 
-`local.py` reads `.env` and preserves explicitly supplied environment overrides. It does not execute its contents as shell code. Use unquoted `KEY=value` entries.
+`local.py` reads `backend/.env` and preserves explicitly supplied environment overrides. It does not execute its contents as shell code. Use unquoted `KEY=value` entries.
 
 ### Lightweight UI development
 
 When Docker is unavailable, SQLite and an in-process channel layer can run the UI and API locally:
 
 ```sh
-DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true python3 scripts/local.py .venv/bin/python backend/manage.py migrate
-DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true python3 scripts/local.py .venv/bin/python backend/manage.py seed_demo
-DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true python3 scripts/local.py .venv/bin/python backend/manage.py runserver 127.0.0.1:8000
+DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true python3 backend/scripts/local.py .venv/bin/python manage.py migrate
+DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true python3 backend/scripts/local.py .venv/bin/python manage.py seed_demo
+DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true python3 backend/scripts/local.py .venv/bin/python manage.py runserver 127.0.0.1:8000
 npm run dev --prefix frontend -- --host 127.0.0.1
 ```
 
@@ -89,6 +100,22 @@ To use a different backend port, start Django on that port and supply matching `
 
 ```sh
 API_PROXY=http://127.0.0.1:18000 WS_PROXY=ws://127.0.0.1:18000 npm run dev --prefix frontend -- --host 127.0.0.1
+```
+
+## Demo controls: live floor, simulator, rejected scans
+
+- **Live floor** (sidebar): the three zones side by side with every tag. Tags that moved in the last 20 s pulse green; click a tag to follow it. A feed lists recent movements (`GET /api/zones/recent/`, zone-scoped).
+- **Reader simulator** (Live floor, admins, when `SIMULATOR_CONTROLS=true`): choose a tag, a reader (= location) and a signal strength, then *Send scan*, or *Walk through zones* (Stores → Shop Floor → Dispatch). It publishes to the real MQTT broker (`POST /api/simulator/scan/`), so the normal consumer, deduplication and WebSocket path handle it. *Send invalid scan* sends a deliberately broken message instead. The flag is on in `compose.yaml` and `render.yaml` and **off by default** elsewhere.
+- **Rejected scans** (Live floor and Readers & zones, `infrastructure.manage`): every message the consumer refuses (bad RSSI, unknown tag or reader, topic mismatch, future/old/timezone-less timestamp, malformed JSON) is stored with its reason (last 500 kept) and listed with its raw payload. Rejected messages are never applied to assets.
+- **Alert bell**: the header's top-right corner shows the unseen-asset count and links to Alerts; a toast announces new alerts.
+
+The same controls exist on the command line (broker on localhost):
+
+```sh
+python3 backend/simulator/control.py move TAG-0007 RDR-DISPATCH   # one tag, one reader
+python3 backend/simulator/control.py walk TAG-0007                # Stores -> Shop Floor -> Dispatch
+python3 backend/simulator/control.py invalid all --tag TAG-0007   # every kind of bad message
+python3 backend/simulator/control.py burst 200                    # load
 ```
 
 ## Architecture
@@ -121,7 +148,7 @@ Directory guide:
 - `backend/tracking/consumers.py`: token authentication and scoped WebSocket subscriptions.
 - `backend/tracking/tasks.py`: CSV generation and the daily Celery task.
 - `frontend/src/main.jsx`: navigation and the React application screens; `api.js`: authenticated requests; `styles.css`: responsive layout.
-- `simulator/simulator.py`: three moving virtual readers with duplicate scans and configurable failure.
+- `backend/simulator/simulator.py`: three moving virtual readers with duplicate scans and configurable failure.
 - `backend/tracking/tests.py`: domain, API, authorization, and WebSocket regression tests.
 - `frontend/tests/workflows.spec.js`: browser workflow tests.
 
@@ -153,7 +180,7 @@ Audit entries capture actor, action, target, time, client IP, and before/after v
 
 ### Imports, reports, and local configuration
 
-CSV imports are atomic and limited to 1,000 rows / 2 MB. Required headers: `name,tag_id,category`. Optional headers: `assigned_to,current_zone`. Zone values are numeric IDs shown under Readers & zones. See `sample-assets.csv` for an example; the IDs assume a fresh seed. Duplicate tags or invalid rows reject the whole import and return a row number.
+CSV imports are atomic and limited to 1,000 rows / 2 MB. Required headers: `name,tag_id,category`. Optional headers: `assigned_to,current_zone`. Zone values are numeric IDs shown under Readers & zones. See `backend/sample-assets.csv` for an example; the IDs assume a fresh seed. Duplicate tags or invalid rows reject the whole import and return a row number.
 
 Celery Beat queues yesterday’s report at 00:05 UTC. The worker creates a CSV artifact under `backend/reports/` and records its availability. Downloads regenerate the requested date from currently authorized rows instead of serving the all-zone file, so role changes cannot expose another zone’s historical data. Reports are not immutable snapshots: later asset edits/deletions affect generated downloads. CSV cells beginning with spreadsheet formula characters are escaped.
 
@@ -181,14 +208,14 @@ The simulator runs continuously on the hosted stack, so the dashboard updates li
 `compose.prod.yaml` runs the same services as production would: **Nginx → Daphne (ASGI)**, Celery worker/beat, MQTT consumer, simulator, PostgreSQL, Redis, Mosquitto. The React app is built once and served by Nginx, which proxies `/api/` and `/ws/` (WebSocket upgrade) to Daphne. It is isolated from the dev stack and from any other Docker project: its own project name (`trackpoint-prod`), network and volumes, **one** published port (`WEB_PORT`, default 8080), no published database/Redis/MQTT ports, and no source bind mounts.
 
 ```sh
-python3 scripts/init_env.py           # once; then edit .env for production (see below)
+python3 backend/scripts/init_env.py           # once; then edit backend/.env for production (see below)
 docker compose -f compose.prod.yaml up --build -d
 # open http://localhost:8080
 docker compose -f compose.prod.yaml down        # keep data
 docker compose -f compose.prod.yaml down -v     # also delete this stack's volumes
 ```
 
-Set in `.env` for a public deployment: `DJANGO_DEBUG=false`, `ALLOWED_HOSTS=<your-domain>,backend`, `CSRF_TRUSTED_ORIGINS=https://<your-domain>`, `CORS_ALLOWED_ORIGINS=https://<your-domain>`, strong `DJANGO_SECRET_KEY`/`POSTGRES_PASSWORD`/`DEMO_PASSWORD`. HTTPS is terminated by the platform or a VPS front layer (Caddy/certbot, Render, Railway, Fly); Nginx forwards `X-Forwarded-Proto` and Django trusts it, so cookies and CSRF behave correctly. WebSockets verify the `Origin` against `ALLOWED_HOSTS`.
+Set in `backend/.env` for a public deployment: `DJANGO_DEBUG=false`, `ALLOWED_HOSTS=<your-domain>,backend`, `CSRF_TRUSTED_ORIGINS=https://<your-domain>`, `CORS_ALLOWED_ORIGINS=https://<your-domain>`, strong `DJANGO_SECRET_KEY`/`POSTGRES_PASSWORD`/`DEMO_PASSWORD`. HTTPS is terminated by the platform or a VPS front layer (Caddy/certbot, Render, Railway, Fly); Nginx forwards `X-Forwarded-Proto` and Django trusts it, so cookies and CSRF behave correctly. WebSockets verify the `Origin` against `ALLOWED_HOSTS`.
 
 Verified locally: Nginx serves the SPA, the API returns 401 without a token and 200 with one, a real browser session receives WebSocket `refresh` frames through Nginx, and all three readers report online from simulator heartbeats.
 
@@ -215,7 +242,7 @@ Verified locally by building `Dockerfile.render` and running it against throwawa
 | Client IP | `TRUSTED_PROXIES` is the number of reverse proxies in front of the app (Nginx = 1, Render + in-container Nginx = 2). Only that many right-most `X-Forwarded-For` hops are trusted, so a client cannot spoof its address in the audit log or evade throttling. `0` (default) uses the socket address. |
 | Sessions | Tokens expire after `TOKEN_TTL_HOURS` (default 12); WebSockets apply the same rule. A forced password reset must use a different password. |
 | Browser headers | Nginx sends CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, and HSTS (when the request arrived over HTTPS). |
-| API surface | JSON only when `DJANGO_DEBUG` is off (the HTML browsable API is development only). `DJANGO_DEBUG` defaults to off; `scripts/init_env.py` switches it on in your local `.env`. |
+| API surface | JSON only when `DJANGO_DEBUG` is off (the HTML browsable API is development only). `DJANGO_DEBUG` defaults to off; `scripts/init_env.py` switches it on in your local `backend/.env`. |
 | Data rules | `tag_id` accepts letters, numbers and `. : _ -` only (no spaces), up to 80 characters. |
 | MQTT consumer | Uses a persistent session (`clean_session=False`, fixed client id) so scans published while it restarts are delivered afterwards. |
 | WebSocket | Malformed or oversized frames close the socket with 4400; `redis` is pinned below 6 because `channels-redis` 4.3 dropped idle sockets with `redis` 8. |
@@ -275,7 +302,7 @@ Use `active=all` when retrieving inactive assets or their history. Updating an a
 
 1. Sign in as `superadmin`. The overview shows three zones, 50 assets, reader health, and unseen alerts.
 2. Let the simulator run. Open an asset to inspect RFID movements; use manual check-in to demonstrate the actor audit trail.
-3. Import `sample-assets.csv`. Edit an asset and deactivate it; its history remains available with the inactive filter.
+3. Import `backend/sample-assets.csv`. Edit an asset and deactivate it; its history remains available with the inactive filter.
 4. Sign in as `manager` and `operator` in separate browser sessions. They see Stores and Shop Floor respectively. Try an administrator URL as `viewer` to see access denied.
 5. Create a custom role, tick permissions, assign it to a new user, and complete that user’s required first-login password change.
 6. Stop a single reader while the others keep sending:
@@ -294,14 +321,14 @@ Use `active=all` when retrieving inactive assets or their history. Updating an a
 Fast backend tests without external services:
 
 ```sh
-DJANGO_SECRET_KEY=local-tests-only DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true .venv/bin/python backend/manage.py test tracking
+DJANGO_SECRET_KEY=local-tests-only DB_ENGINE=sqlite IN_MEMORY_CHANNELS=true backend/.venv/bin/python backend/manage.py test tracking
 npm run build --prefix frontend
 ```
 
 Browser workflow tests need the local frontend/API running and the seeded accounts. They create test assets and custom roles; use a development database. Chrome is the default browser. Alternatively install Playwright Chromium and set `PLAYWRIGHT_CHROMIUM_CHANNEL=chromium`.
 
 ```sh
-python3 scripts/local.py npm test --prefix frontend
+npm test --prefix frontend
 ```
 
 The implementation was verified with 60 backend tests on SQLite and PostgreSQL, seven Chrome browser workflows (including cookie-session and threshold checks) (including a 390-pixel mobile viewport), Django system/migration checks, and a Vite build. Frontend dependency audit reported zero vulnerabilities at verification time.

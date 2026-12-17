@@ -1,6 +1,6 @@
 import csv
-import os
 import io
+import os
 import tempfile
 from datetime import timedelta
 from unittest.mock import patch
@@ -763,3 +763,130 @@ class DemoPasswordRotationTests(TestCase):
         self.assertTrue(user.check_password("Second-Pass-2026x!"))
         profile.refresh_from_db()
         self.assertEqual((profile.failed_logins, profile.locked_at), (0, None))
+
+
+class RejectedScanTests(FixtureMixin, TestCase):
+    def setUp(self):
+        self.seed()
+
+    def reject(self, topic, payload, exc):
+        from .services import record_rejection
+
+        return record_rejection(topic, payload, exc)
+
+    def test_reasons_are_readable(self):
+        import json
+
+        row = self.reject(
+            "factory/RDR-STORES/scans",
+            b'{"reader_id": "RDR-STORES", "tag_id": "TAG-0001", "rssi": 999}',
+            ValueError("Invalid RSSI"),
+        )
+        self.assertEqual((row.reason, row.tag_id, row.reader_id), ("Invalid RSSI", "TAG-0001", "RDR-STORES"))
+        self.assertEqual(self.reject("factory/X/scans", b"{nope", json.JSONDecodeError("x", "y", 0)).reason, "Malformed JSON")
+        self.assertEqual(self.reject("factory/X/scans", b"{}", Reader.DoesNotExist()).reason, "Unknown reader")
+        self.assertEqual(self.reject("factory/X/scans", b"{}", Asset.DoesNotExist()).reason, "Unknown or inactive tag")
+
+    def test_real_bad_events_are_recorded_by_the_consumer_path(self):
+        # What the consumer does: ingest raises, then the message is recorded.
+        try:
+            ingest_scan(
+                {"reader_id": "RDR-STORES", "tag_id": "TAG-0001", "rssi": 999, "ts": self.now.isoformat()},
+                "RDR-STORES",
+            )
+        except ValueError as exc:
+            row = self.reject("factory/RDR-STORES/scans", b"{}", exc)
+        self.assertEqual(row.reason, "Invalid RSSI")
+
+    def test_only_infrastructure_managers_can_list(self):
+        self.reject("factory/RDR-STORES/scans", b"{}", ValueError("Invalid RSSI"))
+        res = self.client_for("superadmin").get("/api/rejected-scans/")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()[0]["reason"], "Invalid RSSI")
+        self.assertEqual(self.client_for("viewer").get("/api/rejected-scans/").status_code, 403)
+        self.assertEqual(self.client_for("manager").get("/api/rejected-scans/").status_code, 403)
+
+    def test_history_is_capped(self):
+        from .models import RejectedScan
+
+        with patch("tracking.services.KEEP_REJECTED", 5):
+            for i in range(8):
+                self.reject("factory/X/scans", b"{}", ValueError(f"n{i}"))
+        self.assertEqual(RejectedScan.objects.count(), 5)
+
+
+class SimulatorEndpointTests(FixtureMixin, TestCase):
+    def setUp(self):
+        self.seed()
+        self.client = self.client_for("superadmin")
+
+    def post(self, **body):
+        return self.client.post("/api/simulator/scan/", body, format="json")
+
+    def test_disabled_by_default(self):
+        self.assertEqual(self.post(reader_id="RDR-SHOP", tag_id="TAG-0001").status_code, 404)
+
+    @override_settings(SIMULATOR_CONTROLS=True)
+    def test_valid_scan_is_published_to_the_reader_topic(self):
+        with patch("paho.mqtt.publish.single") as single:
+            res = self.post(reader_id="RDR-SHOP", tag_id="TAG-0001", rssi=-42)
+        self.assertEqual(res.status_code, 202)
+        self.assertEqual(single.call_args.args[0], "factory/RDR-SHOP/scans")
+        self.assertIn('"tag_id": "TAG-0001"', single.call_args.args[1])
+
+    @override_settings(SIMULATOR_CONTROLS=True)
+    def test_valid_scan_checks_reader_and_tag(self):
+        with patch("paho.mqtt.publish.single") as single:
+            self.assertEqual(self.post(reader_id="NOPE", tag_id="TAG-0001").status_code, 400)
+            self.assertEqual(self.post(reader_id="RDR-SHOP", tag_id="NOPE").status_code, 400)
+            self.assertEqual(self.post(reader_id="RDR-SHOP", tag_id="TAG-0001", fault="bogus").status_code, 400)
+        single.assert_not_called()
+
+    @override_settings(SIMULATOR_CONTROLS=True)
+    def test_every_fault_is_refused_by_ingestion(self):
+        from .views.simulator import SIM_FAULTS
+
+        for fault in SIM_FAULTS:
+            with patch("paho.mqtt.publish.single") as single:
+                self.assertEqual(self.post(fault=fault, tag_id="TAG-0001", reader_id="RDR-STORES").status_code, 202)
+            topic, payload = single.call_args.args[:2]
+            rid = topic.split("/")[1]
+            with self.assertRaises(Exception, msg=fault):
+                import json
+
+                ingest_scan(json.loads(payload), rid)
+
+    @override_settings(SIMULATOR_CONTROLS=True)
+    def test_requires_infrastructure_permission(self):
+        res = self.client_for("viewer").post(
+            "/api/simulator/scan/", {"reader_id": "RDR-SHOP", "tag_id": "TAG-0001"}, format="json"
+        )
+        self.assertEqual(res.status_code, 403)
+
+    @override_settings(SIMULATOR_CONTROLS=True)
+    def test_settings_report_whether_controls_exist(self):
+        self.assertTrue(self.client.get("/api/settings/").json()["simulator_controls"])
+
+
+class RecentMovementTests(FixtureMixin, TestCase):
+    def setUp(self):
+        self.seed()
+
+    def test_feed_is_scoped_and_newest_first(self):
+        self.scan("RDR-STORES", self.now - timedelta(seconds=30))
+        self.scan("RDR-SHOP", self.now - timedelta(seconds=10))
+        rows = self.client_for("superadmin").get("/api/zones/recent/").json()
+        self.assertEqual(rows[0]["to_zone"], "Shop Floor")
+        # Operator sees Shop Floor only: movements that touch Stores stay hidden.
+        self.assertEqual(self.client_for("operator").get("/api/zones/recent/").json(), [])
+
+
+class SimulatorBrokerDownTests(FixtureMixin, TestCase):
+    @override_settings(SIMULATOR_CONTROLS=True)
+    def test_unreachable_broker_is_a_503_not_a_crash(self):
+        self.seed()
+        with patch("paho.mqtt.publish.single", side_effect=ConnectionRefusedError):
+            res = self.client_for("superadmin").post(
+                "/api/simulator/scan/", {"reader_id": "RDR-SHOP", "tag_id": "TAG-0001"}, format="json"
+            )
+        self.assertEqual(res.status_code, 503)

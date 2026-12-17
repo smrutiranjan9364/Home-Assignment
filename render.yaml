@@ -15,6 +15,8 @@ services:
         value: "false"
       - key: TRUSTED_PROXIES
         value: "4"           # Cloudflare edge + Render internal LB + Render proxy + in-container Nginx; resolves the real client IP for audit and throttling
+      - key: SIMULATOR_CONTROLS
+        value: "true"        # demo only: lets admins inject test scans from the Live floor page
       - key: UNSEEN_SECONDS
         value: "600"
       - key: POSTGRES_DB

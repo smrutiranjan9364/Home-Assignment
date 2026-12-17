@@ -1,11 +1,11 @@
-"""Load the local .env and run a command, e.g. python scripts/local.py .venv/bin/python backend/manage.py check."""
+"""Load the local .env and run a command, e.g. (from backend/) python scripts/local.py .venv/bin/python manage.py check."""
 
 import os
 import subprocess
 import sys
 from pathlib import Path
 
-root = Path(__file__).resolve().parent.parent
+root = Path(__file__).resolve().parent.parent  # backend/
 for line in (root / ".env").read_text().splitlines():
     if line.strip() and not line.lstrip().startswith("#"):
         key, value = line.split("=", 1)

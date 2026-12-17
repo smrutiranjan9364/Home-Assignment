@@ -9,7 +9,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.core.management.base import BaseCommand
 from django.db import close_old_connections
 
-from tracking.services import ingest_heartbeat, ingest_scan
+from tracking.services import ingest_heartbeat, ingest_scan, record_rejection
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +51,7 @@ class Command(BaseCommand):
                 UnicodeDecodeError,
             ) as exc:
                 logger.warning("Rejected MQTT message on %s: %s", msg.topic, exc)
+                record_rejection(msg.topic, msg.payload, exc)
             except Exception:
                 logger.exception("MQTT ingestion failed")
             finally:

@@ -2,3 +2,8 @@ __pycache__
 *.sqlite3
 reports
 .env
+.env
+.env.*
+!.env.example
+.venv
+.ruff_cache

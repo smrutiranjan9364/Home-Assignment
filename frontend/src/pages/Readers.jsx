@@ -7,6 +7,7 @@ import { can, dateTime } from "../utils";
 import { Boxes, MapPin, Plus, Wifi, WifiOff } from "lucide-react";
 import { ErrorBox } from "../components/ErrorBox";
 import { UnseenSetting } from "../components/UnseenSetting";
+import { RejectedScans } from "../components/RejectedScans";
 import { Badge } from "../components/Badge";
 import { Modal } from "../components/Modal";
 import { Form } from "../components/Form";
@@ -109,6 +110,7 @@ export function Readers() {
           </div>
         ))}
       </div>
+      {can(me, "infrastructure.manage") && <RejectedScans />}
       {modal && (
         <Modal
           title={`${modal.item ? "Edit" : "Add"} ${modal.kind === "zones" ? "zone" : "reader"}`}

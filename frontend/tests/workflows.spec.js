@@ -113,3 +113,31 @@ test('viewer sees the threshold read-only', async ({ page }) => {
   await expect(page.getByLabel('Minutes')).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Save threshold' })).toHaveCount(0);
 });
+
+test('live floor shows zones, movements, and the alert bell sits in the header corner', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await login(page, 'superadmin');
+  const bell = page.locator('.topbar-right').getByRole('link', { name: /unseen asset alerts|No unseen/ });
+  await expect(bell).toBeVisible();
+  const box = await bell.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box.x + box.width).toBeGreaterThan(viewport.width - 80); // right-hand corner
+  expect(box.y).toBeLessThan(72); // inside the header
+  await page.getByRole('link', { name: 'Live floor' }).click();
+  await expect(page.getByRole('heading', { name: 'Live floor' })).toBeVisible();
+  for (const zone of ['Stores', 'Shop Floor', 'Dispatch'])
+    await expect(page.locator('.floor-zone').getByRole('heading', { name: zone })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Recent movements' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Rejected scans' })).toBeVisible();
+  await page.locator('.floor-tag').first().click();
+  await expect(page.getByRole('status').filter({ hasText: 'is in' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test('viewer sees the floor but no simulator or rejected scans', async ({ page }) => {
+  await login(page, 'viewer');
+  await page.getByRole('link', { name: 'Live floor' }).click();
+  await expect(page.getByRole('heading', { name: 'Live floor' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Reader simulator' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Rejected scans' })).toHaveCount(0);
+});
